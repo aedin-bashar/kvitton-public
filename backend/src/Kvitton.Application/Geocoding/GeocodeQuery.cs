@@ -22,12 +22,23 @@ public sealed record GeocodeQuery
 
     public string? ShopName { get; private init; }
 
+    /// <summary>A shop name that may include the town and branch, searched without a usable address.</summary>
+    public string? ShopText { get; private init; }
+
     public static GeocodeQuery ForMerchant(Merchant merchant)
     {
         ArgumentNullException.ThrowIfNull(merchant);
         return merchant.PostalShop() is { } shop
             ? new GeocodeQuery(null, shop.Postal, shop.Town, CountryCode.From("SE")) { ShopName = shop.Name }
             : Create(merchant.Address, merchant.PostalCode, merchant.City, merchant.Country);
+    }
+
+    public static GeocodeQuery? ForShopSearch(Merchant merchant)
+    {
+        ArgumentNullException.ThrowIfNull(merchant);
+        return merchant.ShopSearch() is { } shop
+            ? new GeocodeQuery(null, shop.Postal, shop.Town, CountryCode.From("SE")) { ShopText = shop.Name }
+            : null;
     }
 
     public static GeocodeQuery Create(

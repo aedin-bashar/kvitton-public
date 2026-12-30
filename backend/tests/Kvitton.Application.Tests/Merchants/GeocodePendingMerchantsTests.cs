@@ -142,6 +142,60 @@ public class GeocodePendingMerchantsTests
     }
 
     [Fact]
+    public async Task A_shop_name_instead_of_an_address_is_searched_and_the_found_address_is_saved()
+    {
+        const string name = "ICA Maxi Malmö Angsvagen";
+        var world = new World
+        {
+            Geocoder = StubGeocoder.Always(
+                GeocodeResult.ShopFound(55.6012326m, 13.0167578m, "Exempelgatan 4", "211 00", "Malmö")),
+        };
+        var merchant = world.Pending(name, Now, name, null, null);
+
+        await world.GeocodeAsync();
+
+        Assert.Equal(name, Assert.Single(world.Geocoder.Requests).ShopText);
+        Assert.Equal(MerchantGeocodeStatus.Success, merchant.GeocodeStatus);
+        Assert.Equal(55.6012326m, merchant.Latitude);
+        Assert.Equal("Exempelgatan 4", merchant.Address);
+        Assert.Equal("211 00", merchant.PostalCode);
+        Assert.Equal("Malmö", merchant.City);
+    }
+
+    [Fact]
+    public async Task An_address_that_is_not_found_falls_back_to_the_shop_and_is_kept()
+    {
+        var world = new World
+        {
+            Geocoder = StubGeocoder.Answering(
+                GeocodeResult.NotFound(),
+                GeocodeResult.ShopFound(55m, 13m, "Kartgatan 2", "123 45", "Malmö")),
+        };
+        var merchant = world.Pending("Testshop", Now);
+
+        await world.GeocodeAsync();
+
+        Assert.Equal("Testshop", world.Geocoder.Requests[1].ShopText);
+        Assert.Equal("123 45", world.Geocoder.Requests[1].PostalCode);
+        Assert.Equal("Testgatan 1", merchant.Address);
+        Assert.Equal(55m, merchant.Latitude);
+    }
+
+    [Fact]
+    public async Task An_unreachable_shop_search_stays_retryable()
+    {
+        var world = new World
+        {
+            Geocoder = StubGeocoder.Answering(GeocodeResult.NotFound(), GeocodeResult.Failed("offline")),
+        };
+        var merchant = world.Pending("Testshop", Now);
+
+        await world.GeocodeAsync();
+
+        Assert.Equal(MerchantGeocodeStatus.Failed, merchant.GeocodeStatus);
+    }
+
+    [Fact]
     public async Task The_query_carries_the_address_the_merchant_has()
     {
         var world = new World();

@@ -74,20 +74,17 @@ public sealed class SqlMerchantRepository : IMerchantRepository
             return queue;
         }
 
-        // Legacy misses can be retried once with a more specific query.
+        // Legacy misses carry no time and can be retried once with a more specific query.
         var candidates = _context.Merchants
-            .Where(m => m.GeocodeStatus == MerchantGeocodeStatus.NotFound
-                && m.GeocodedAtUtc == null
-                && ((m.PostalCode == null && m.City == null && m.Address != null
-                        && EF.Functions.Like(m.Address, "%[0-9][0-9][0-9]%[0-9][0-9] %"))
-                    || (m.PostalCode != null && m.City != null
-                        && (m.Address == null || !EF.Functions.Like(m.Address, "%[0-9]")))))
+            .Where(m => m.GeocodeStatus == MerchantGeocodeStatus.NotFound && m.GeocodedAtUtc == null)
+            .Where(m => m.Address != null || m.PostalCode != null || m.City != null)
             .OrderBy(m => m.CreatedAtUtc)
             .ThenBy(m => m.Id);
 
         await foreach (var merchant in candidates.AsAsyncEnumerable().WithCancellation(cancellationToken).ConfigureAwait(false))
         {
-            if (merchant.CanStructureAddress() || merchant.CanRetryNamedLocation() || merchant.CanRetryPostalShop())
+            if (merchant.CanStructureAddress() || merchant.CanRetryNamedLocation() || merchant.CanRetryPostalShop()
+                || merchant.CanRetryShopSearch())
             {
                 queue.Add(merchant);
                 if (queue.Count == batchSize)

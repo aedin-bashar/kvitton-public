@@ -60,6 +60,50 @@ public class NominatimGeocoderTests
         Assert.Single(handler.Requests);
     }
 
+    private static GeocodeQuery NameOnlyShop()
+    {
+        var shop = Merchant.FirstSeen(MerchantName.From("ICA Maxi Malmö Angsvagen"), DateTimeOffset.UnixEpoch);
+        shop.DescribeAddress("ICA Maxi Malmö Angsvagen", null, null, null);
+        return GeocodeQuery.ForShopSearch(shop)!;
+    }
+
+    [Fact]
+    public async Task A_shop_is_found_by_name_and_town_when_the_receipt_has_no_address()
+    {
+        // Made-up answers in OpenStreetMap's format.
+        const string charger = """
+            [{"category":"amenity","name":"ICA Maxi Stormarknad Malmö","lat":"55.6014700","lon":"13.0152560",
+              "address":{"road":"Ängsvägen","city":"Malmö","postcode":"211 00","country_code":"se"}}]
+            """;
+        const string shops = """
+            [{"category":"shop","name":"Maxi ICA Stormarknad Toftanäs","lat":"55.5972526","lon":"13.0982698",
+              "address":{"road":"Topplocksgatan","house_number":"10","city":"Malmö","postcode":"212 41","country_code":"se"}},
+             {"category":"shop","name":"ICA Maxi Ängsvägen","lat":"55.6012326","lon":"13.0167578",
+              "address":{"road":"Exempelgatan","house_number":"4","city":"Malmö","postcode":"211 00","country_code":"se"}}]
+            """;
+        var handler = new StubHandler(request => JsonResponse(
+            Uri.UnescapeDataString(request.RequestUri!.Query).Contains("Angsvagen", StringComparison.Ordinal)
+                ? charger
+                : shops));
+
+        var result = await Geocoder(handler, 100).GeocodeAsync(NameOnlyShop());
+
+        Assert.Equal(2, handler.Requests.Count);
+        Assert.EndsWith("q=ICA Maxi Malmö", Uri.UnescapeDataString(handler.Requests[1].RequestUri!.Query), StringComparison.Ordinal);
+        Assert.Equal(55.6012326m, result.Latitude);
+        Assert.Equal("Exempelgatan 4", result.ShopStreet);
+        Assert.Equal("211 00", result.ShopPostalCode);
+        Assert.Equal("Malmö", result.ShopTown);
+    }
+
+    [Fact]
+    public async Task A_shop_search_that_is_rate_limited_stops_and_can_be_retried()
+    {
+        var handler = new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.TooManyRequests));
+        Assert.Equal(GeocodeOutcome.Failed, (await Geocoder(handler).GeocodeAsync(NameOnlyShop())).Outcome);
+        Assert.Single(handler.Requests);
+    }
+
     private const string Mall = """
         [{"name":"Jägersro Center","lat":"55.5698743","lon":"13.0585169",
           "address":{"road":"Jägersrovägen","city":"Malmö","postcode":"213 75","country_code":"se"}}]

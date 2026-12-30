@@ -31,12 +31,20 @@ public sealed record GeocodeResult
 
     public string? ShopStreet { get; private init; }
 
+    public string? ShopPostalCode { get; private init; }
+
+    public string? ShopTown { get; private init; }
+
     public string? ErrorDetail { get; }
 
     public bool IsSuccess => Outcome is GeocodeOutcome.Success;
 
     public static GeocodeResult Success(decimal latitude, decimal longitude, string? shopStreet = null) =>
         new(GeocodeOutcome.Success, latitude, longitude, errorDetail: null) { ShopStreet = shopStreet };
+
+    public static GeocodeResult ShopFound(
+        decimal latitude, decimal longitude, string? street, string? postalCode, string town) =>
+        Success(latitude, longitude, street) with { ShopPostalCode = postalCode, ShopTown = town };
 
     public static GeocodeResult NotFound() =>
         new(GeocodeOutcome.NotFound, latitude: null, longitude: null, errorDetail: null);

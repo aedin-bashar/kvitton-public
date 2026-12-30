@@ -25,6 +25,33 @@ public class MerchantTests
         Assert.Equal(FirstSeenAt, shop.GeocodedAtUtc);
     }
 
+    [Fact]
+    public void An_old_miss_with_only_a_shop_name_is_searched_once_more()
+    {
+        var shop = Merchant.FirstSeen(MerchantName.From("ICA Maxi Malmö Angsvagen"), FirstSeenAt);
+        shop.DescribeAddress("ICA Maxi Malmö Angsvagen", null, null, null);
+        Assert.True(shop.AddressOnlyRepeatsName());
+        Assert.Equal(("ICA Maxi Malmö Angsvagen", null, null), shop.ShopSearch());
+        shop.RecordGeocodeNotFound();
+        Assert.True(shop.CanRetryShopSearch());
+        shop.StructureAddressForGeocoding();
+        Assert.Equal(MerchantGeocodeStatus.NotAttempted, shop.GeocodeStatus);
+        shop.RecordGeocodeNotFound(FirstSeenAt);
+        Assert.False(shop.CanRetryShopSearch());
+    }
+
+    [Theory]
+    [InlineData("ICA", null, null)]
+    [InlineData("Shop 123456789", "Malmö", null)]
+    [InlineData("test@example.com", "Malmö", null)]
+    [InlineData("ICA Maxi", "Oslo", "NO")]
+    public void A_name_that_cannot_identify_a_swedish_shop_is_not_searched(string name, string? town, string? country)
+    {
+        var shop = Merchant.FirstSeen(MerchantName.From(name), FirstSeenAt);
+        shop.DescribeAddress("Testgatan 1", null, town, country is null ? null : CountryCode.From(country));
+        Assert.Null(shop.ShopSearch());
+    }
+
     [Theory]
     [InlineData("Testshop AB(123)", "NO")]
     [InlineData("Testshop 123456789", "SE")]
@@ -66,7 +93,7 @@ public class MerchantTests
         Assert.Equal("Upplands Väsby", shop.City);
         Assert.Equal("SE", shop.Country?.Value);
         Assert.Equal(MerchantGeocodeStatus.NotAttempted, shop.GeocodeStatus);
-        shop.RecordGeocodeNotFound();
+        shop.RecordGeocodeNotFound(FirstSeenAt);
         shop.StructureAddressForGeocoding();
         Assert.False(shop.CanStructureAddress());
         Assert.Equal(MerchantGeocodeStatus.NotFound, shop.GeocodeStatus);

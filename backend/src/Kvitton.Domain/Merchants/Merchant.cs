@@ -80,27 +80,54 @@ public sealed partial class Merchant : AggregateRoot<MerchantId>
     [GeneratedRegex(@"(?:\s+AB)?\s*\([0-9]{1,6}\)$|\s+AB$", RegexOptions.IgnoreCase | RegexOptions.NonBacktracking)]
     private static partial Regex BranchSuffix();
 
-    public (string Name, string Postal, string Town)? PostalShop()
+    // Only a plain shop name may be sent to the geocoder.
+    private string? SearchableName()
     {
         if (Country is { Value: not "SE" } || Latitude is not null || Longitude is not null)
         {
             return null;
         }
 
-        var match = PostalAddress();
-        if (!match.Success || match.Groups["city"].Length > CityMaxLength)
-        {
-            return null;
-        }
-
         var name = BranchSuffix().Replace(CanonicalName, "").Trim();
-        if (name.Count(char.IsLetter) < 3 || !name.All(c => char.IsLetter(c) || " &'.:-".Contains(c)))
+        return name.Count(char.IsLetter) < 3 || !name.All(c => char.IsLetter(c) || " &'.:-".Contains(c))
+            ? null
+            : name;
+    }
+
+    public (string Name, string Postal, string Town)? PostalShop()
+    {
+        var match = PostalAddress();
+        if (SearchableName() is not { } name || !match.Success || match.Groups["city"].Length > CityMaxLength)
         {
             return null;
         }
 
         return (name, match.Groups["postal"].Value, match.Groups["city"].Value);
     }
+
+    /// <summary>What to search for when the address does not lead to the shop.</summary>
+    public (string Name, string? Postal, string? Town)? ShopSearch()
+    {
+        if (SearchableName() is not { } name)
+        {
+            return null;
+        }
+
+        var match = PostalAddress();
+        var town = City ?? (match.Success ? match.Groups["city"].Value : null);
+
+        // Without a known town the name must hold both the shop and its town.
+        return town is null && ShopWords.Of(name).Count < 2
+            ? null
+            : (name, PostalCode ?? (match.Success ? match.Groups["postal"].Value : null), town);
+    }
+
+    public bool AddressOnlyRepeatsName() =>
+        Address is not null && PostalCode is null && City is null
+        && ShopWords.Of(Address).All(ShopWords.Of(CanonicalName).Contains);
+
+    public bool CanRetryShopSearch() =>
+        GeocodeStatus == MerchantGeocodeStatus.NotFound && GeocodedAtUtc is null && ShopSearch() is not null;
 
     public bool CanRetryPostalShop() =>
         GeocodeStatus == MerchantGeocodeStatus.NotFound && GeocodedAtUtc is null && PostalShop() is not null;
@@ -205,7 +232,7 @@ public sealed partial class Merchant : AggregateRoot<MerchantId>
 
     public void StructureAddressForGeocoding()
     {
-        if (CanRetryNamedLocation() || CanRetryPostalShop())
+        if (CanRetryNamedLocation() || CanRetryPostalShop() || CanRetryShopSearch())
         {
             GeocodeStatus = MerchantGeocodeStatus.NotAttempted;
         }
@@ -236,10 +263,7 @@ public sealed partial class Merchant : AggregateRoot<MerchantId>
         }
 
         GeocodeStatus = MerchantGeocodeStatus.NotFound;
-        if (IsNamedLocation(Address, PostalCode, City) || PostalShop() is not null)
-        {
-            GeocodedAtUtc = attemptedAtUtc?.ToUniversalTime();
-        }
+        GeocodedAtUtc = attemptedAtUtc?.ToUniversalTime();
     }
 
     public void RecordGeocodeFailure()

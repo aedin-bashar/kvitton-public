@@ -34,6 +34,21 @@ public class MerchantGeocodingQueueTests
     }
 
     [RequiresSqlServerFact]
+    public async Task An_old_miss_with_only_a_shop_name_is_retried_only_once()
+    {
+        const string name = "ICA Maxi Malmö Angsvagen";
+        var id = await SeedAsync(name, Noon, name, status: MerchantGeocodeStatus.NotFound);
+        await using var context = _database.CreateContext();
+        var repository = new SqlMerchantRepository(context);
+        var shop = Assert.Single(await repository.FindPendingGeocodingAsync(100), m => m.Id == id);
+        shop.StructureAddressForGeocoding();
+        shop.RecordGeocodeNotFound(Noon);
+        await context.SaveChangesAsync();
+        context.ChangeTracker.Clear();
+        Assert.DoesNotContain(await repository.FindPendingGeocodingAsync(100), m => m.Id == id);
+    }
+
+    [RequiresSqlServerFact]
     public async Task An_old_structured_centre_miss_is_retried_only_once()
     {
         var id = await SeedAsync("Old Centre", Noon, "Test Center", "21375", "Malmö", MerchantGeocodeStatus.NotFound);

@@ -1,6 +1,7 @@
 using Kvitton.Application.Common;
 using Kvitton.Application.Common.Messaging;
 using Kvitton.Application.Geocoding;
+using Kvitton.Domain.Merchants;
 
 namespace Kvitton.Application.Merchants;
 
@@ -55,15 +56,30 @@ internal sealed class GeocodePendingMerchantsHandler
             merchant.StructureAddressForGeocoding();
             var query = GeocodeQuery.ForMerchant(merchant);
 
-            // A postcode centroid cannot locate a specific shop.
-            var result = query.ShopName is null && merchant.HasPostalOnlyAddress()
+            // A postcode centroid or a repeated shop name cannot locate a specific shop.
+            var result = query.ShopName is null
+                    && (merchant.HasPostalOnlyAddress() || merchant.AddressOnlyRepeatsName())
                 ? GeocodeResult.NotFound()
                 : await _geocoder.GeocodeAsync(query, cancellationToken).ConfigureAwait(false);
+
+            if (result.Outcome is GeocodeOutcome.NotFound && GeocodeQuery.ForShopSearch(merchant) is { } search)
+            {
+                result = await _geocoder.GeocodeAsync(search, cancellationToken).ConfigureAwait(false);
+            }
 
             switch (result.Outcome)
             {
                 case GeocodeOutcome.Success:
-                    if (query.ShopName is not null)
+                    if (result.ShopTown is { } town)
+                    {
+                        // A complete address read from a receipt outranks the map's.
+                        if (merchant is not { PostalCode: not null, City: not null, Address: not null })
+                        {
+                            merchant.CorrectAddress(
+                                result.ShopStreet, result.ShopPostalCode, town, CountryCode.From("SE"));
+                        }
+                    }
+                    else if (query.ShopName is not null)
                     {
                         merchant.CorrectAddress(result.ShopStreet, query.PostalCode, query.City, query.Country);
                     }
