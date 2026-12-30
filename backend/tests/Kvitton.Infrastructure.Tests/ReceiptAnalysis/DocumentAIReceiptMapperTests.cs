@@ -23,7 +23,10 @@ public class DocumentAIReceiptMapperTests
     [Theory]
     [InlineData(12, "qwen-vision", false)]
     [InlineData(13, "qwen-vision", true)]
+    [InlineData(14, "glm-ocr", true)]
+    [InlineData(15, "glm-ocr", true)]
     [InlineData(13, "tesseract", false)]
+    [InlineData(15, "tesseract", false)]
     public void Direct_item_list_requires_a_direct_vision_result(int revision, string provider, bool direct)
     {
         var extraction = Mapper.Map(new DocumentAIResponse
@@ -31,6 +34,39 @@ public class DocumentAIReceiptMapperTests
             Metadata = new DocumentAIMetadata { AnalysisRevision = revision, OcrProvider = provider },
         });
         Assert.Equal(direct, Application.Receipts.ReceiptReadings.From(extraction).HasDirectItemList);
+    }
+
+    [Theory]
+    [InlineData("glm-ocr")]
+    [InlineData("qwen-vision")]
+    public void Manual_reanalysis_replaces_the_items_of_a_confirmed_receipt(string provider)
+    {
+        var now = new DateTimeOffset(2026, 12, 30, 12, 0, 0, TimeSpan.Zero);
+        var receipt = Receipt.Upload(ReceiptId.New(), Guid.NewGuid(), now);
+        receipt.Queue(now);
+        receipt.BeginProcessing(now);
+        receipt.RecordExtraction(Reading("Old Shop", 99m, ("Wrong row", 60m), ("Total", 39m), ("Card", 99m)), now);
+        receipt.CompleteExtraction(now);
+        receipt.Confirm(now);
+        Assert.True(receipt.RequestReanalysis(now, manual: true));
+        receipt.BeginProcessing(now);
+
+        receipt.RecordExtraction(Reading("New Shop", 154m, ("Soup", 119m), ("Coffee", 35m)), now);
+        receipt.CompleteExtraction(now);
+
+        Assert.Equal("New Shop", receipt.Merchant!.Value.Value);
+        Assert.Equal(154m, receipt.Total!.Value.Amount);
+        Assert.Equal(["Soup", "Coffee"], receipt.Items.OrderBy(item => item.SortOrder).Select(item => item.Description));
+        Assert.Equal(ReceiptStatus.Confirmed, receipt.Status);
+
+        ReceiptReading Reading(string shop, decimal total, params (string Name, decimal Price)[] items) =>
+            Application.Receipts.ReceiptReadings.From(Mapper.Map(new DocumentAIResponse
+            {
+                Metadata = new DocumentAIMetadata { AnalysisRevision = 15, OcrProvider = provider },
+                Supplier = new DocumentAISupplier { Name = shop },
+                Total = total,
+                Items = [.. items.Select(item => new DocumentAILineItem { Description = item.Name, TotalPrice = item.Price })],
+            }));
     }
 
     [Theory]

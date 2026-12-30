@@ -25,7 +25,11 @@ internal sealed class DocumentAIReceiptMapper : IDocumentAIReceiptMapper
 
         return new ExtractedReceipt
         {
-            HasDirectItemList = response.Metadata is { AnalysisRevision: >= 13, OcrProvider: "qwen-vision" },
+            HasDirectItemList = response.Metadata is
+            {
+                AnalysisRevision: >= 13,
+                OcrProvider: "glm-ocr" or "qwen-vision",
+            },
             AnalysisRevision = Math.Max(0, response.Metadata?.AnalysisRevision ?? 0),
             HasAnalysisWarnings = response.Warnings?.Any(IsRelevantWarning) == true,
             ReturnWindowDays = ReturnTerms.ReadDays(response.RawText),
