@@ -1,0 +1,139 @@
+<div class="mx-auto flex min-h-dvh w-full max-w-md flex-col">
+  <div class="px-5" style="padding-top: 80px">
+    @switch (state()) {
+      @case ('checking') {
+        <p class="text-muted text-center text-sm" role="status">{{ t('verify.checking') }}</p>
+      }
+
+      @case ('sent') {
+        <div class="text-center">
+          <div
+            class="bg-brand-soft mx-auto flex h-20 w-20 items-center justify-center rounded-full"
+            style="font-size: 34px"
+            aria-hidden="true"
+          >
+            📬
+          </div>
+          <h1 class="mt-5 text-2xl font-bold">{{ t('verify.sent.title') }}</h1>
+          @if (knownAddress(); as address) {
+            <p class="text-muted mt-2 text-sm">
+              {{ t('verify.sent.body') }}<br />
+              <strong class="text-ink">{{ address }}</strong>
+            </p>
+          } @else {
+            <p class="text-muted mt-2 text-sm">{{ t('verify.sent.bodyUnknownAddress') }}</p>
+          }
+        </div>
+
+        <div class="alert alert-info mt-6">
+          <span aria-hidden="true">ℹ</span>
+          <div>{{ t('verify.sent.browsing') }}</div>
+        </div>
+      }
+
+      @case ('done') {
+        <div class="text-center">
+          <div
+            class="bg-brand-soft mx-auto flex h-20 w-20 items-center justify-center rounded-full"
+            style="font-size: 34px"
+            aria-hidden="true"
+          >
+            ✓
+          </div>
+          <h1 class="mt-5 text-2xl font-bold">{{ t('verify.done.title') }}</h1>
+          @if (alreadyVerified()) {
+            <p class="text-muted mt-2 text-sm">{{ t('verify.done.already') }}</p>
+          }
+        </div>
+
+        <a class="btn-primary mt-6" routerLink="/login">{{ t('verify.done.continue') }}</a>
+      }
+
+      @case ('invalid') {
+        @if (expired()) {
+          <div class="alert alert-warn" role="alert">
+            <span aria-hidden="true">⚠</span>
+            <div>
+              <strong>{{ t('verify.expired.title') }}</strong>
+              <div class="mt-1">{{ t('verify.expired.afterReset') }}</div>
+            </div>
+          </div>
+        } @else if (failure(); as problem) {
+          <div class="alert alert-danger" role="alert">
+            <span aria-hidden="true">⚠</span>
+            <div>
+              {{ t(problem.key, problem.params) }}
+              @if (problem.traceId; as traceId) {
+                <div class="text-2xs mt-1 opacity-80">{{ t('error.reference', { traceId }) }}</div>
+              }
+            </div>
+          </div>
+        }
+      }
+    }
+
+    @if (state() === 'sent' || state() === 'invalid') {
+      <form [formGroup]="form" (ngSubmit)="resend()" novalidate>
+        @if (knownAddress() === null) {
+          <div class="field mt-5" [class.field-invalid]="showError()">
+            <label for="resend-email">{{ t('common.email') }}</label>
+            <input
+              id="resend-email"
+              type="email"
+              inputmode="email"
+              autocomplete="email"
+              formControlName="email"
+              [attr.aria-invalid]="showError()"
+              [attr.aria-describedby]="showError() ? 'resend-email-error' : null"
+            />
+          </div>
+          @if (showError()) {
+            <p id="resend-email-error" class="text-2xs text-danger mt-1">
+              {{
+                form.controls.email.hasError('required')
+                  ? t('form.email.required')
+                  : t('form.email.invalid')
+              }}
+            </p>
+          }
+        }
+
+        <button
+          type="submit"
+          class="mt-5"
+          [class.btn-primary]="state() === 'invalid'"
+          [class.btn-ghost]="state() === 'sent'"
+          [disabled]="busy()"
+          [attr.aria-busy]="busy()"
+        >
+          @if (busy()) {
+            {{ t('common.working') }}
+          } @else {
+            {{ state() === 'invalid' ? t('verify.expired.resend') : t('verify.resend') }}
+          }
+        </button>
+      </form>
+
+      @if (resent()) {
+        <div class="alert alert-ok mt-4" role="status">
+          <span aria-hidden="true">✓</span>
+          <div>{{ t('verify.resent') }}</div>
+        </div>
+      }
+
+      @if (state() === 'sent' && failure(); as problem) {
+        <div class="alert alert-danger mt-4" role="alert">
+          <span aria-hidden="true">⚠</span>
+          <div>
+            {{ t(problem.key, problem.params) }}
+            @if (problem.traceId; as traceId) {
+              <div class="text-2xs mt-1 opacity-80">{{ t('error.reference', { traceId }) }}</div>
+            }
+          </div>
+        </div>
+      }
+
+      <p class="text-2xs text-muted mt-4 text-center">{{ t('verify.checkSpam') }}</p>
+    }
+  </div>
+</div>

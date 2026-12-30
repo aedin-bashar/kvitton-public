@@ -1,0 +1,283 @@
+<div class="pb-4">
+  <div class="flex items-center justify-between px-4 py-2">
+    <a
+      class="text-brand flex min-h-11 items-center text-sm font-semibold"
+      [routerLink]="receiptsRoute"
+    >
+      {{ t('detail.back') }}
+    </a>
+
+    <span aria-live="polite">
+      @if (receipt(); as receipt) {
+        <app-receipt-status-chip
+          [status]="receipt.status"
+          [waitingReason]="receipt.waitingReason"
+          [nextAutomaticRetryAtUtc]="receipt.nextAutomaticRetryAtUtc"
+        />
+      }
+    </span>
+  </div>
+
+  @if (waitingExplanation(); as explanation) {
+    <div class="alert alert-warn mx-4 mt-2" role="status">
+      <span aria-hidden="true">⏳</span>
+      <div>{{ explanation }}</div>
+    </div>
+  }
+
+  @if (needsCheck()) {
+    <div class="alert alert-warn mx-4 mb-3" role="status">
+      <span aria-hidden="true">⚠</span>
+      <div>
+        {{ t('detail.checkHint') }}
+        <a
+          class="text-brand font-semibold"
+          [routerLink]="[receiptsRoute, receipt()?.id, 'review']"
+          >{{ t('detail.checkHint.action') }}</a
+        >
+      </div>
+    </div>
+  }
+
+  @if (receipt(); as receipt) {
+    <div class="px-4">
+      <div class="bg-surface overflow-hidden rounded-2xl border">
+        @if (image(); as source) {
+          <button
+            type="button"
+            class="relative flex h-60 w-full cursor-pointer items-center justify-center bg-[#e8ebef] px-4 pt-4 pb-12"
+            [attr.aria-label]="t('detail.fullscreen')"
+            (click)="view()"
+          >
+            <img class="h-full max-w-full object-contain" [src]="source" alt="" />
+
+            <span
+              class="text-2xs absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full whitespace-nowrap bg-[rgb(15_23_42_/_0.72)] px-3 py-1 font-semibold text-white"
+              aria-hidden="true"
+            >
+              {{ t('detail.fullscreen') }}
+            </span>
+          </button>
+        } @else {
+          <div class="h-60 w-full bg-[#e8ebef]" aria-hidden="true"></div>
+        }
+
+        <div class="p-4">
+          @if (receipt.merchant?.value; as merchantName) {
+            @if (receipt.merchantId; as merchantId) {
+              <a
+                class="text-brand text-xl font-bold"
+                [routerLink]="['/insights/merchants', merchantId]"
+                [queryParams]="{ period: 'all' }"
+              >
+                {{ merchantName }}
+              </a>
+            } @else {
+              <div class="text-xl font-bold">{{ merchantName }}</div>
+            }
+          } @else {
+            <div class="text-xl font-bold">{{ t('receipts.unknownMerchant') }}</div>
+          }
+          <div class="text-muted mt-1 text-sm">
+            @if (receipt.transactionDate; as date) {
+              {{ t('receipts.table.purchaseDate') }} · {{ purchaseDate(date.value) }}
+              @if (receipt.transactionTime; as time) {
+                {{ time.value.slice(0, 5) }}
+              }
+            } @else {
+              {{ t('detail.photographed') }} · {{ moment(receipt.uploadedAtUtc) }}
+            }
+          </div>
+          @if (receipt.total; as total) {
+            <div class="mt-2 flex items-center justify-between border-t pt-2">
+              <span class="text-base font-semibold">{{ t('reviewReceipt.total') }}</span>
+              <span class="text-xl font-bold tabular-nums">{{ priceLabel(total.value) }}</span>
+            </div>
+          }
+          @if (receipt.merchantAddress; as address) {
+            <a
+              class="text-brand inline-flex min-h-11 items-center gap-2 text-xs underline"
+              [routerLink]="['/map/receipt', receipt.id]"
+              [queryParams]="{ merchant: receipt.merchantId }"
+              [attr.aria-label]="t('insightsMap.open', { address })"
+            >
+              <span aria-hidden="true">📍</span>{{ address }}
+            </a>
+          }
+
+          @if (canRecategorise()) {
+            <div class="mt-3 flex items-center gap-2">
+              @if (currentCategory(); as category) {
+                <span class="chip chip-cat">
+                  <span
+                    class="mr-1 inline-block h-[9px] w-[9px] rounded-[3px] align-middle"
+                    [style.background]="category.colorHex"
+                    aria-hidden="true"
+                  ></span>
+                  {{ category.name }}
+                </span>
+              } @else {
+                <span class="chip chip-cat text-muted">{{ t('detail.categoryNone') }}</span>
+              }
+
+              <button
+                type="button"
+                class="text-brand min-h-11 shrink-0 text-xs font-semibold"
+                [disabled]="categorySaving()"
+                (click)="openCategoryPicker()"
+              >
+                {{ t('detail.categoryChange') }}
+              </button>
+            </div>
+
+            @if (categoryFailure(); as failure) {
+              <div class="alert alert-danger mt-2" role="alert">
+                <span aria-hidden="true">⚠</span>
+                <div>
+                  {{ t(failure.key) }}
+                  @if (failure.traceId; as traceId) {
+                    <div class="text-2xs mt-1">{{ t('error.reference', { traceId }) }}</div>
+                  }
+                </div>
+              </div>
+            }
+
+            @if (learnedRule(); as learned) {
+              <div class="mt-2">
+                <app-learned-rule-toast
+                  [merchant]="learned.merchant"
+                  [category]="learned.category"
+                  [canUndo]="learned.previousCategoryId !== null"
+                  (undo)="undoLearnedRule()"
+                  (dismissed)="dismissLearnedRule()"
+                />
+              </div>
+            }
+          }
+        </div>
+      </div>
+    </div>
+
+    @if (receipt.items && receipt.items.length) {
+      <div class="mt-3 px-4">
+        <section class="bg-surface divide-line divide-y overflow-hidden rounded-2xl border text-sm">
+          <h2 class="px-4 pt-3 pb-2 font-semibold">
+            {{ t('reviewReceipt.items', { count: receipt.items.length }) }}
+          </h2>
+          @for (
+            item of expandedItems() ? receipt.items : receipt.items.slice(0, 3);
+            track item.id
+          ) {
+            <div class="flex items-center justify-between gap-3 px-4 py-2">
+              <span class="min-w-0 wrap-anywhere">{{ itemName(item.description) }}</span>
+              <span class="shrink-0 font-semibold tabular-nums">{{
+                priceLabel(item.totalPrice)
+              }}</span>
+            </div>
+          }
+          @if (receipt.items.length > 3) {
+            <button
+              type="button"
+              class="text-brand hover:bg-page min-h-11 w-full px-4 py-3 text-center text-xs font-semibold"
+              [attr.aria-expanded]="expandedItems()"
+              (click)="expandedItems.set(!expandedItems())"
+            >
+              {{
+                expandedItems()
+                  ? t('detail.fewerItems')
+                  : t('detail.allItems', { count: receipt.items.length })
+              }}
+            </button>
+          }
+        </section>
+      </div>
+    }
+
+    <div class="mt-3 px-4">
+      <div class="bg-surface rounded-2xl border p-4">
+        @for (row of moments(); track row.key) {
+          <div class="flex items-center justify-between py-1">
+            <span class="text-muted text-sm">{{ t(row.key) }}</span>
+            <span class="text-sm font-medium tabular-nums">{{ moment(row.at) }}</span>
+          </div>
+        }
+      </div>
+    </div>
+
+    @if (reanalysisMessage(); as message) {
+      <p
+        class="alert mx-4 mt-3 text-sm"
+        [class.alert-danger]="message === 'reanalysis.failure'"
+        [class.alert-info]="message !== 'reanalysis.failure'"
+        role="status"
+      >
+        {{ t(message) }}
+      </p>
+    }
+    <div class="mt-3 flex flex-wrap gap-2 px-4 pb-4">
+      @if (receipt.reanalysis?.eligible) {
+        <button
+          type="button"
+          class="btn-ghost cursor-pointer"
+          [disabled]="reanalyzing()"
+          (click)="reanalyze()"
+        >
+          {{ t(reanalyzing() ? 'reanalysis.requesting' : 'reanalysis.action') }}
+        </button>
+      }
+      <a class="btn-ghost" [routerLink]="[receiptsRoute, receipt.id, 'review']">
+        {{ t('detail.edit') }}
+      </a>
+      <a class="btn-ghost" [routerLink]="[receiptsRoute, receipt.id, 'delete']">
+        {{ t('detail.delete') }}
+      </a>
+    </div>
+  }
+
+  @if (missing()) {
+    <div class="empty">
+      <div class="text-3xl" aria-hidden="true">🧾</div>
+      <div class="text-base font-semibold">{{ t('detail.missing.title') }}</div>
+      <p class="text-muted text-sm">{{ t('detail.missing.body') }}</p>
+      <a class="btn-ghost mt-2 w-auto px-4" [routerLink]="receiptsRoute">
+        {{ t('detail.missing.back') }}
+      </a>
+    </div>
+  }
+
+  @if (failure(); as failure) {
+    <div class="alert alert-danger mx-4 mt-3" role="alert">
+      <span aria-hidden="true">⚠</span>
+      <div>
+        {{ t(failure.key) }}
+        @if (failure.traceId; as traceId) {
+          <div class="text-2xs mt-1">{{ t('error.reference', { traceId }) }}</div>
+        }
+      </div>
+    </div>
+
+    <div class="mt-2 px-4">
+      <button type="button" class="btn-ghost" (click)="reload()" [disabled]="loading()">
+        {{ t('detail.reload') }}
+      </button>
+    </div>
+  }
+
+  @if (loading()) {
+    <p class="text-2xs text-muted mt-3 text-center" role="status">{{ t('detail.loading') }}</p>
+  }
+</div>
+
+@if (image(); as source) {
+  @if (viewing()) {
+    <app-receipt-image-viewer [source]="source" (closed)="closeViewer()" />
+  }
+}
+
+@if (pickingCategory()) {
+  <app-category-picker
+    [currentCategoryId]="currentCategory()?.id ?? null"
+    (picked)="chooseCategory($event)"
+    (closed)="closeCategoryPicker()"
+  />
+}

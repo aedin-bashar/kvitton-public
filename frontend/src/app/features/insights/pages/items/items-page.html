@@ -1,0 +1,141 @@
+<app-insights-period-caption />
+<div class="pb-6">
+  <div class="flex items-center justify-between px-4 py-2">
+    <a routerLink="/insights" class="text-brand flex min-h-11 items-center text-sm font-semibold">
+      {{ t('insights.back') }}
+    </a>
+    <span class="text-sm font-semibold">{{ t('insightsItems.title') }}</span>
+    <span class="w-14"></span>
+  </div>
+
+  @if (failed()) {
+    <div class="px-4">
+      <div class="alert alert-danger" role="alert">
+        <span aria-hidden="true">⚠</span>
+        <div>{{ t('insightsItems.failed') }}</div>
+      </div>
+      <button type="button" class="btn-ghost mt-2" (click)="reload()">
+        {{ t('insights.retry') }}
+      </button>
+    </div>
+  } @else if (empty()) {
+    <div class="empty">
+      <div class="text-3xl" aria-hidden="true">🛒</div>
+      <div class="text-base font-semibold">{{ t('insightsItems.emptyTitle') }}</div>
+      <p class="text-muted text-sm">{{ t('insightsItems.emptyBody') }}</p>
+    </div>
+  } @else if (rows().length > 0) {
+    @if (dearerAlert(); as alert) {
+      <div class="alert alert-warn mx-4" role="status">
+        <span aria-hidden="true">📈</span>
+        <div>{{ alert }}</div>
+      </div>
+    }
+
+    <div class="mt-3 px-4">
+      <div class="rounded-2xl border bg-white p-4">
+        <div class="mb-1 flex items-center justify-between gap-2">
+          <span class="text-sm font-semibold">{{ selectedLabel() }}</span>
+          @if (selectedChip(); as chip) {
+            <span
+              class="chip"
+              [class.chip-failed]="selectedTone() === 'up'"
+              [class.chip-saved]="selectedTone() === 'down'"
+              [class.chip-cat]="selectedTone() === 'flat'"
+            >
+              {{ chip }}
+            </span>
+          }
+        </div>
+
+        @if (selectedPurchases(); as purchases) {
+          <div class="text-2xs text-muted">{{ purchases }}</div>
+        }
+
+        @if (historyFailed()) {
+          <p class="text-2xs text-muted py-6 text-center" role="alert">
+            {{ t('insightsItems.historyFailed') }}
+          </p>
+          <button type="button" class="btn-ghost mt-2" (click)="reloadHistory()">
+            {{ t('insights.retry') }}
+          </button>
+        } @else if (historyLoading()) {
+          <p class="text-2xs text-muted py-6 text-center">{{ t('insights.loading') }}</p>
+        } @else if (chartOption(); as option) {
+          <div class="mt-3">
+            <app-chart [option]="option" [label]="chartLabel()" height="7rem">
+              <app-chart-table chartFallback [data]="chartTable()" />
+            </app-chart>
+          </div>
+          @if (priceSpan(); as span) {
+            <div class="text-2xs text-muted mt-1 tabular-nums">{{ span }}</div>
+          }
+        } @else if (chartEmpty()) {
+          <p class="text-2xs text-muted py-6 text-center">{{ t('insightsItems.historyEmpty') }}</p>
+        }
+      </div>
+    </div>
+
+    @if (comparison().length > 0) {
+      <div class="mt-3 px-4">
+        <div class="rounded-2xl border bg-white p-4">
+          <div class="mb-3 text-sm font-semibold">{{ t('insightsItems.comparisonTitle') }}</div>
+          <div class="flex flex-col gap-2">
+            @for (shop of comparison(); track shop.merchantId) {
+              <div class="flex items-center gap-2">
+                <span class="flex-1 text-xs" [class.font-medium]="shop.dearest">{{
+                  shop.name
+                }}</span>
+                <div class="progress" style="width: 110px; height: 6px">
+                  <i
+                    [style.width.%]="shop.fill"
+                    [style.background]="
+                      shop.dearest ? 'var(--color-danger)' : 'var(--color-success)'
+                    "
+                  ></i>
+                </div>
+                <span
+                  class="text-xs font-bold tabular-nums"
+                  style="width: 46px; text-align: right"
+                  >{{ shop.price }}</span
+                >
+              </div>
+            }
+          </div>
+          <div class="text-2xs text-muted mt-3">{{ t('insightsItems.comparisonNote') }}</div>
+        </div>
+      </div>
+    }
+
+    <div class="mt-3 px-4">
+      <div class="mb-2 text-sm font-semibold">{{ t('insightsItems.mostBoughtTitle') }}</div>
+      <div class="overflow-hidden rounded-2xl border bg-white">
+        @for (row of rows(); track row.normalisedName; let last = $last) {
+          <button
+            type="button"
+            class="flex w-full min-h-11 items-center gap-3 p-3 text-left"
+            [class.border-b]="!last"
+            [class.bg-brand-soft]="isSelected(row.normalisedName)"
+            [attr.aria-pressed]="isSelected(row.normalisedName)"
+            (click)="select(row.normalisedName)"
+          >
+            <div class="min-w-0 flex-1">
+              <div class="truncate text-sm font-medium">{{ row.label }}</div>
+              <div class="text-2xs text-muted">{{ row.detail }}</div>
+            </div>
+            <span
+              class="chip"
+              [class.chip-failed]="row.tone === 'up'"
+              [class.chip-saved]="row.tone === 'down'"
+              [class.chip-cat]="row.tone === 'flat'"
+            >
+              {{ row.chip }}
+            </span>
+          </button>
+        }
+      </div>
+    </div>
+  } @else {
+    <p class="text-2xs text-muted py-6 text-center">{{ t('insights.loading') }}</p>
+  }
+</div>

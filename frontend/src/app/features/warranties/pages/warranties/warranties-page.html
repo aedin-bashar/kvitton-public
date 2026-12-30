@@ -1,0 +1,200 @@
+<div class="pb-6">
+  <div class="px-4 pt-3 pb-2">
+    <h1 class="text-2xl font-bold">{{ t('warranties.title') }}</h1>
+  </div>
+
+  @if (failed(); as failure) {
+    <div class="px-4">
+      <div class="alert alert-danger" role="alert">
+        <span aria-hidden="true">⚠</span>
+        <div>
+          {{ t(failure.key) }}
+          @if (failure.traceId; as traceId) {
+            <div class="text-2xs mt-1">{{ t('error.reference', { traceId }) }}</div>
+          }
+        </div>
+      </div>
+      <button type="button" class="btn-ghost mt-2" (click)="reload()">
+        {{ t('warranties.retry') }}
+      </button>
+    </div>
+  } @else if (loading()) {
+    <p class="text-2xs text-muted py-6 text-center" role="status">{{ t('warranties.loading') }}</p>
+  } @else {
+    <div class="px-4">
+      <div class="seg mb-3" role="tablist" [attr.aria-label]="t('warranties.tabLabel')">
+        @for (option of tabs; track option.value) {
+          <button
+            type="button"
+            role="tab"
+            class="seg-opt"
+            [class.active]="tab() === option.value"
+            [attr.aria-selected]="tab() === option.value"
+            (click)="show(option.value)"
+          >
+            {{ t(option.labelKey) }}
+          </button>
+        }
+      </div>
+    </div>
+
+    @if (tab() === 'returns') {
+      <div role="tabpanel">
+        @if (returnsEmpty()) {
+          <div class="empty">
+            <div class="text-3xl" aria-hidden="true">🛍</div>
+            <div class="text-base font-semibold">{{ t('warranties.returnsEmptyTitle') }}</div>
+            <p class="text-muted text-sm">{{ t('warranties.returnsEmptyBody') }}</p>
+          </div>
+        } @else {
+          @if (closingSoon().length > 0) {
+            <div class="px-4">
+              <div class="text-2xs text-warn mb-2 px-1 font-semibold tracking-wide uppercase">
+                {{ t('warranties.closingSoon') }}
+              </div>
+              <div class="flex flex-col gap-2">
+                @for (row of closingSoon(); track row.receiptId) {
+                  <div
+                    class="overflow-hidden rounded-2xl bg-amber-50"
+                    style="border: 1px solid #fcd34d"
+                  >
+                    <div class="flex items-center gap-3 p-3">
+                      <div
+                        class="flex h-11 w-11 items-center justify-center rounded-xl bg-white text-lg"
+                        aria-hidden="true"
+                      >
+                        🛍
+                      </div>
+                      <div class="min-w-0 flex-1">
+                        <div class="truncate text-sm font-semibold">{{ row.shop }}</div>
+                        <div class="text-2xs text-muted">{{ row.bought }}</div>
+                      </div>
+                      <div class="text-right">
+                        @if (row.amount; as amount) {
+                          <div class="text-sm font-bold tabular-nums">{{ amount }}</div>
+                        }
+                        <span class="chip chip-waiting mt-0.5">{{ row.chip }}</span>
+                      </div>
+                    </div>
+                    <a
+                      [routerLink]="['/receipts', row.receiptId]"
+                      class="flex min-h-11 items-center gap-2 border-t bg-white px-3 py-2"
+                    >
+                      <span class="text-2xs text-muted flex-1">{{ row.deadline }}</span>
+                      <span class="text-2xs text-brand font-semibold">
+                        {{ t('warranties.viewReceipt') }}
+                      </span>
+                    </a>
+                  </div>
+                }
+              </div>
+            </div>
+          }
+
+          @if (stillOpen().length > 0) {
+            <div class="mt-4 px-4">
+              <div class="text-2xs text-muted mb-2 px-1 font-semibold tracking-wide uppercase">
+                {{ t('warranties.stillOpen') }}
+              </div>
+              <div class="overflow-hidden rounded-2xl border bg-white">
+                @for (row of stillOpen(); track row.receiptId; let last = $last) {
+                  <a
+                    [routerLink]="['/receipts', row.receiptId]"
+                    class="flex min-h-11 items-center gap-3 p-3"
+                    [class.border-b]="!last"
+                  >
+                    <div
+                      class="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-100 text-lg"
+                      aria-hidden="true"
+                    >
+                      🛍
+                    </div>
+                    <div class="min-w-0 flex-1">
+                      <div class="truncate text-sm font-medium">{{ row.shop }}</div>
+                      <div class="text-2xs text-muted">{{ row.bought }}</div>
+                    </div>
+                    <span class="chip chip-cat">{{ row.chip }}</span>
+                  </a>
+                }
+              </div>
+            </div>
+          }
+        }
+      </div>
+    } @else {
+      <div role="tabpanel">
+        @if (warrantiesEmpty()) {
+          <div class="empty">
+            <div class="text-3xl" aria-hidden="true">🛡</div>
+            <div class="text-base font-semibold">{{ t('warranties.warrantyEmptyTitle') }}</div>
+            <p class="text-muted text-sm">{{ t('warranties.warrantyEmptyBody') }}</p>
+          </div>
+        } @else {
+          @if (underWarranty().length > 0) {
+            <div class="px-4">
+              <div class="text-2xs text-muted mb-2 px-1 font-semibold tracking-wide uppercase">
+                {{ t('warranties.underWarranty') }}
+              </div>
+              <div class="overflow-hidden rounded-2xl border bg-white">
+                @for (row of underWarranty(); track row.receiptId; let last = $last) {
+                  <a
+                    [routerLink]="['/receipts', row.receiptId]"
+                    class="flex min-h-11 items-center gap-3 p-3"
+                    [class.border-b]="!last"
+                  >
+                    <div
+                      class="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-lg"
+                      aria-hidden="true"
+                    >
+                      🛡
+                    </div>
+                    <div class="min-w-0 flex-1">
+                      <div class="truncate text-sm font-medium">{{ row.name }}</div>
+                      <div class="text-2xs text-muted">{{ row.until }}</div>
+                    </div>
+                    <span
+                      class="chip"
+                      [class.chip-saved]="!row.closing"
+                      [class.chip-waiting]="row.closing"
+                    >
+                      {{ row.chip }}
+                    </span>
+                  </a>
+                }
+              </div>
+            </div>
+          }
+
+          @if (expired().length > 0) {
+            <div class="mt-4 px-4">
+              <div class="text-2xs text-muted mb-2 px-1 font-semibold tracking-wide uppercase">
+                {{ t('warranties.expiredTitle') }}
+              </div>
+              <div class="overflow-hidden rounded-2xl border bg-white">
+                @for (row of expired(); track row.receiptId; let last = $last) {
+                  <a
+                    [routerLink]="['/receipts', row.receiptId]"
+                    class="flex min-h-11 items-center gap-3 p-3"
+                    [class.border-b]="!last"
+                  >
+                    <div
+                      class="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-100 text-lg opacity-60"
+                      aria-hidden="true"
+                    >
+                      🛡
+                    </div>
+                    <div class="min-w-0 flex-1">
+                      <div class="truncate text-sm font-medium">{{ row.name }}</div>
+                      <div class="text-2xs text-muted">{{ row.ended }}</div>
+                    </div>
+                    <span class="chip chip-cat">{{ t('warranties.expiredChip') }}</span>
+                  </a>
+                }
+              </div>
+            </div>
+          }
+        }
+      </div>
+    }
+  }
+</div>

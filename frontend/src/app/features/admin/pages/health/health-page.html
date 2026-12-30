@@ -1,0 +1,162 @@
+<div>
+  <div class="mb-4 text-xl font-bold">{{ t('admin.health.title') }}</div>
+
+  @if (failed(); as failure) {
+    <div class="rounded-2xl border bg-white p-6 text-center">
+      <p class="text-sm text-muted">{{ t(failure.key) }}</p>
+      <button type="button" class="btn-ghost btn-sm mt-3" (click)="reload()">
+        {{ t('admin.retry') }}
+      </button>
+    </div>
+  } @else if (loading()) {
+    <p class="text-sm text-muted">{{ t('admin.loading') }}</p>
+  } @else {
+    <div class="mb-3 grid grid-cols-3 gap-3">
+      <div class="rounded-2xl border bg-white p-4">
+        <div class="text-2xs font-semibold tracking-wide text-muted uppercase">
+          {{ t('admin.health.uptime') }}
+        </div>
+        <div class="mt-1 text-2xl font-bold">{{ uptime() }}</div>
+      </div>
+      <div class="rounded-2xl border bg-white p-4">
+        <div class="text-2xs font-semibold tracking-wide text-muted uppercase">
+          {{ t('admin.health.database') }}
+        </div>
+        <div class="mt-1 text-2xl font-bold tabular-nums">{{ databaseTotal() }}</div>
+      </div>
+      <div class="rounded-2xl border bg-white p-4">
+        <div class="text-2xs font-semibold tracking-wide text-muted uppercase">
+          {{ t('admin.health.migrations') }}
+        </div>
+        @if (migrations(); as migrations) {
+          @if (migrations.isCurrent) {
+            <div class="mt-1 text-2xl font-bold text-success">
+              {{ t('admin.health.migrationsCurrent') }}
+            </div>
+            @if (migrations.latestAppliedMigration) {
+              <div class="text-2xs mt-1 text-muted">{{ migrations.latestAppliedMigration }}</div>
+            }
+          } @else {
+            <div class="mt-1 text-2xl font-bold text-danger">
+              {{ t('admin.health.migrationsBehind') }}
+            </div>
+            <div class="text-2xs mt-1 text-muted">{{ migrations.pendingMigrations.length }}</div>
+          }
+        }
+      </div>
+    </div>
+
+    <div class="grid gap-3" style="grid-template-columns: 1fr 1fr">
+      <div class="rounded-2xl border bg-white p-4">
+        <div class="mb-3 text-sm font-semibold">{{ t('admin.health.largestTables') }}</div>
+        <div class="flex flex-col gap-3">
+          @for (row of largestTables(); track row.name) {
+            <div>
+              <div class="mb-1 flex items-center justify-between">
+                <span class="text-xs">{{ row.name }}</span>
+                <span class="text-xs font-bold tabular-nums">{{ row.size }}</span>
+              </div>
+              <div class="progress" style="height: 6px">
+                <i [style.width.%]="row.percent"></i>
+              </div>
+            </div>
+          }
+        </div>
+        @if (imageShare(); as percent) {
+          <div class="alert alert-info mt-4">
+            <span aria-hidden="true">💾</span>
+            <div>{{ t('admin.health.imagesShare', { percent }) }}</div>
+          </div>
+        }
+
+        <div class="mt-4 border-t pt-3 text-sm font-semibold">{{ t('admin.health.workers') }}</div>
+        <div class="mt-2 flex flex-col gap-2">
+          @for (worker of workers(); track worker.name) {
+            <div class="flex items-center gap-2">
+              <span
+                class="h-[7px] w-[7px] rounded-full"
+                [class.bg-success]="worker.lastRunSucceeded !== false"
+                [class.bg-warn]="worker.lastRunSucceeded === false"
+                aria-hidden="true"
+              ></span>
+              <span class="flex-1 text-xs">{{ worker.name }}</span>
+              <span class="text-2xs text-muted">
+                {{ worker.lastRunAtUtc === null ? '—' : worker.secondsSinceLastRun + ' s' }}
+              </span>
+            </div>
+          }
+        </div>
+      </div>
+
+      <div class="rounded-2xl border bg-white p-4">
+        <div class="mb-3 text-sm font-semibold">{{ t('admin.health.configuration') }}</div>
+        @if (provider(); as provider) {
+          <table class="admin-table">
+            <tbody>
+              <tr>
+                <td class="text-muted">{{ t('admin.health.provider') }}</td>
+                <td class="text-right">
+                  <span class="chip chip-saved">{{ provider.provider }}</span>
+                </td>
+              </tr>
+              <tr>
+                <td class="text-muted">{{ t('admin.health.endpoint') }}</td>
+                <td class="text-right">
+                  <span
+                    class="chip"
+                    [class]="provider.azureEndpointConfigured ? 'chip-saved' : 'chip-cat'"
+                  >
+                    {{
+                      t(
+                        provider.azureEndpointConfigured
+                          ? 'admin.health.configured'
+                          : 'admin.health.notConfigured'
+                      )
+                    }}
+                  </span>
+                </td>
+              </tr>
+              <tr>
+                <td class="text-muted">{{ t('admin.health.apiKey') }}</td>
+                <td class="text-right">
+                  <span
+                    class="chip"
+                    [class]="provider.azureApiKeyConfigured ? 'chip-saved' : 'chip-cat'"
+                  >
+                    {{
+                      t(
+                        provider.azureApiKeyConfigured
+                          ? 'admin.health.configured'
+                          : 'admin.health.notConfigured'
+                      )
+                    }}
+                  </span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        }
+
+        <button
+          type="button"
+          class="btn-ghost btn-sm mt-3 w-full"
+          [disabled]="sendingTest()"
+          (click)="sendTestEmail()"
+        >
+          {{ sendingTest() ? t('admin.health.sending') : t('admin.health.sendTestEmail') }}
+        </button>
+
+        @if (testResult(); as result) {
+          <p
+            class="text-2xs mt-2"
+            role="status"
+            [class.text-success]="result.sent"
+            [class.text-danger]="!result.sent"
+          >
+            {{ result.sent ? t('admin.health.testSent') : t('admin.health.testFailed') }}
+          </p>
+        }
+      </div>
+    </div>
+  }
+</div>

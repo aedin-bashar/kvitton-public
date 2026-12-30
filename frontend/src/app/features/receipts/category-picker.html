@@ -1,0 +1,65 @@
+<div class="fixed inset-0 z-30 flex items-end justify-center bg-black/50" (click)="close()">
+  <div
+    class="text-ink flex max-h-[80dvh] w-full max-w-md flex-col overflow-hidden rounded-t-2xl bg-white pb-[calc(8px+env(safe-area-inset-bottom))] sm:mb-6 sm:rounded-2xl"
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-label]="t('categoryPicker.title')"
+    cdkTrapFocus
+    [cdkTrapFocusAutoCapture]="true"
+    (click)="$event.stopPropagation()"
+    (keydown.escape)="close()"
+  >
+    <div class="flex items-center justify-between border-b px-4 py-3">
+      <h2 class="text-base font-semibold">{{ t('categoryPicker.title') }}</h2>
+      <button
+        type="button"
+        class="text-brand-dark min-h-11 px-2 text-sm font-semibold"
+        (click)="close()"
+      >
+        {{ t('categoryPicker.close') }}
+      </button>
+    </div>
+
+    @if (loading()) {
+      <p class="text-2xs text-muted p-4 text-center" role="status">
+        {{ t('categoryPicker.loading') }}
+      </p>
+    }
+
+    @if (failure(); as failure) {
+      <div class="p-4">
+        <div class="alert alert-danger" role="alert">
+          <span aria-hidden="true">⚠</span>
+          <div>{{ t(failure) }}</div>
+        </div>
+        <button type="button" class="btn-ghost mt-2" (click)="reload()">
+          {{ t('categoryPicker.reload') }}
+        </button>
+      </div>
+    }
+
+    @if (!loading() && !failure()) {
+      <div class="overflow-y-auto">
+        @for (option of options(); track option.id) {
+          <button
+            type="button"
+            class="flex min-h-11 w-full items-center gap-3 border-b px-4 py-3 text-left last:border-b-0"
+            [attr.aria-current]="option.current ? 'true' : null"
+            (click)="choose(option.id)"
+          >
+            <span
+              class="h-[10px] w-[10px] shrink-0 rounded-[3px]"
+              [style.background]="option.colorHex"
+              aria-hidden="true"
+            ></span>
+            <span class="flex-1 text-sm">{{ option.name }}</span>
+            @if (option.current) {
+              <span class="text-brand text-sm" aria-hidden="true">✓</span>
+              <span class="sr-only">{{ t('categoryPicker.current') }}</span>
+            }
+          </button>
+        }
+      </div>
+    }
+  </div>
+</div>

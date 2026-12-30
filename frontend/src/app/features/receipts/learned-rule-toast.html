@@ -1,0 +1,23 @@
+<div class="alert alert-info items-start" role="status">
+  <span aria-hidden="true">ℹ</span>
+  <div class="flex-1">
+    <div>{{ t('learnedRule.filed', { merchant: merchant(), category: category() }) }}</div>
+    @if (canUndo()) {
+      <button
+        type="button"
+        class="text-brand-dark mt-1 min-h-11 text-xs font-semibold"
+        (click)="undo.emit()"
+      >
+        {{ t('learnedRule.undo') }}
+      </button>
+    }
+  </div>
+  <button
+    type="button"
+    class="min-h-11 shrink-0 px-2 text-xs font-semibold"
+    [attr.aria-label]="t('learnedRule.dismiss')"
+    (click)="dismissed.emit()"
+  >
+    ✕
+  </button>
+</div>

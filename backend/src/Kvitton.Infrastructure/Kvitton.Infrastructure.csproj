@@ -1,0 +1,87 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Kvitton.Application\Kvitton.Application.csproj" />
+    <ProjectReference Include="..\Kvitton.Domain\Kvitton.Domain.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Identity's SignInManager, IHttpContextAccessor and the authentication services ship in
+         the ASP.NET Core shared framework, not as packages. Infrastructure is allowed to see
+         ASP.NET Core (spec §5.2 forbids it only to Domain and Application); this is where
+         Identity is supposed to live. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Otp.NET" Version="1.4.1" />
+
+    <!-- Azure AI Document Intelligence (P4-03). Spec §11.3's chain — Angular → Api →
+         ProcessReceipt → IReceiptAnalyzer → AzureReceiptAnalyzer → Azure — ends in this project
+         and goes no further: Application declares the contract, Infrastructure implements it, and
+         the SDK's vocabulary (AnalyzeResult, DocumentField, RequestFailedException) stays behind
+         P4-06's mapper and P4-07's exception mapper. MIT licensed, so not a paid dependency, and
+         1.0.0 is the only stable release — the three 1.0.0-beta.* are not candidates.
+
+         **This reference is what gives ArchitectureTests.Application_does_not_reference_azure_sdks
+         something to inspect.** Before it, no assembly whose name begins `Azure` was in the graph,
+         so that rule and Api_does_not_reference_ef_core_or_azure_sdks passed whether or not the
+         isolation held. Both were watched going red from Kvitton.Application and from Kvitton.Api
+         before this line was left here — a green run after adding a package proves nothing on its
+         own. **What those rules catch is use, not this line**: copying it to Application and
+         compiling nothing against it was measured to leave them green, because NetArchTest reads
+         IL. So a copy of this reference in another project is caught in review, and the first type
+         that names AnalyzeResult beside it is caught by the suite.
+
+         Nothing compiles against it yet: P4-05 writes the analyzer, and the provider stays `Fake`
+         until P4-08 (spec §11.1), so adding the package spends no page and makes no call. -->
+    <PackageReference Include="Azure.AI.DocumentIntelligence" Version="1.0.0" />
+    <!-- SMTP (P1-14). Chosen over System.Net.Mail.SmtpClient, which Microsoft's own documentation
+         says not to use for new development, and which cannot do implicit TLS on port 465 at all.
+         That limitation is the deciding one while open decision 2 is unanswered: Brevo, Postmark,
+         a Gmail app password and local Postfix want port 25 with no auth, 587 with STARTTLS,
+         and 465 with implicit TLS between them. MailKit covers all three, so answering decision 2
+         stays a configuration change rather than a rewrite. MIT licensed — no paid dependency. -->
+    <PackageReference Include="MailKit" Version="4.17.0" />
+    <!-- Security override for the transitive MimeKit/SqlClient dependency.
+         10.0.13 fixes GHSA-2fmv-rv2c-59x7 and GHSA-846f-f764-76mx; retain NuGet auditing. -->
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.13" />
+    <!-- Image decoding, resizing and JPEG encoding (P2-11), chosen by the P2-10 spike and closing
+         spec §28's open decision 1. Apache-2.0, so not a paid dependency. It is here rather than
+         beside an imaging library because it is all three at once: HEIC in, JPEG out, thumbnail in
+         between, so nothing else has to be added to finish the job.
+
+         Q8 rather than Q16: receipts are 8-bit photographs, and Q16 doubles the pixel cache for
+         precision no JPEG can carry. AnyCPU rather than -x64 because the package then carries the
+         native for every RID — win-x64 here, linux-x64, linux-arm64 if it moves — and
+         each of those has libheif and libde265 linked in statically, so nothing is installed on
+         the host. That property is the whole reason this package won; see
+         docs/gaps/heic-decoding-is-unverified-on-linux.md for the half of it that is still
+         unproven. -->
+    <PackageReference Include="Magick.NET-Q8-AnyCPU" Version="14.16.0" />
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.16" />
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.16" />
+    <!-- Design-time only: carries IDesignTimeDbContextFactory and backs `dotnet ef`. It drags
+         Roslyn in, so PrivateAssets=all keeps it out of Kvitton.Api's published output — see
+         the remarks on KvittonDbContextFactory for why that is safe. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16">
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.16" />
+    <!-- Microsoft.Extensions.Identity.Stores, .Configuration.Json, .Configuration.EnvironmentVariables,
+         .DependencyInjection.Abstractions and .Logging.Abstractions used to be listed here. The
+         FrameworkReference above supplies all five, and NuGet fails the build with NU1510 if
+         they are named again — so they are gone, not suppressed. Their versions now follow the
+         ASP.NET Core runtime rather than being pinned separately, which is one fewer thing to
+         keep in step. -->
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- DatabaseSchemaGuard.DescribeSchemaDrift is internal: it is a decision, not API surface.
+         It is also the only part of the guard testable without a database, which CI does not
+         have — so the test project needs to see it. -->
+    <InternalsVisibleTo Include="Kvitton.Infrastructure.Tests" />
+  </ItemGroup>
+
+</Project>

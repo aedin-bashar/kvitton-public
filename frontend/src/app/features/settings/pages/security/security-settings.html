@@ -1,0 +1,276 @@
+<div class="pb-6">
+  <div class="flex items-center justify-between px-4 py-2">
+    <button
+      type="button"
+      class="text-brand flex min-h-11 items-center text-sm font-semibold"
+      (click)="back()"
+    >
+      {{ t('settingsSecurity.back') }}
+    </button>
+
+    <span class="text-sm font-semibold">{{ t('settingsSecurity.title') }}</span>
+
+    <span class="w-10"></span>
+  </div>
+
+  <div class="px-4">
+    <div class="text-2xs mb-2 px-1 font-semibold tracking-wide text-muted uppercase">
+      {{ t('settingsSecurity.passwordHeading') }}
+    </div>
+
+    <div class="overflow-hidden rounded-2xl border bg-white">
+      <button
+        type="button"
+        class="flex min-h-11 w-full items-center gap-3 px-4 py-3 text-left"
+        [attr.aria-expanded]="passwordFormOpen()"
+        (click)="togglePasswordForm()"
+      >
+        <span class="row-ic bg-slate-100" aria-hidden="true">🔑</span>
+        <span class="flex-1 text-sm font-medium"
+          >{{ t('settingsSecurity.changePassword') }}
+          @if (security()?.passwordChangedAtUtc; as changed) {
+            <span class="text-2xs block text-muted">{{
+              t('security.changed', { at: formatDate(changed) })
+            }}</span>
+          }
+        </span>
+        <span class="text-faint" aria-hidden="true">{{ passwordFormOpen() ? '⌄' : '›' }}</span>
+      </button>
+
+      @if (passwordFormOpen()) {
+        <div class="flex flex-col gap-2 border-t px-4 py-3">
+          <div class="field" [class.field-invalid]="currentPasswordError()">
+            <label for="current-password">{{ t('settingsSecurity.currentPassword') }}</label>
+            <input
+              id="current-password"
+              [type]="visible() ? 'text' : 'password'"
+              autocomplete="current-password"
+              [ngModel]="currentPassword()"
+              (ngModelChange)="onCurrentPasswordInput($event)"
+            />
+          </div>
+          @if (currentPasswordError(); as error) {
+            <p class="text-2xs text-danger px-1" role="alert">{{ t(error) }}</p>
+          }
+
+          <div class="field" [class.field-invalid]="newPasswordError()">
+            <label for="new-password">{{ t('settingsSecurity.newPassword') }}</label>
+            <input
+              id="new-password"
+              [type]="visible() ? 'text' : 'password'"
+              autocomplete="new-password"
+              [ngModel]="newPassword()"
+              (ngModelChange)="onNewPasswordInput($event)"
+            />
+          </div>
+          @if (newPasswordError(); as error) {
+            <p class="text-2xs text-danger px-1" role="alert">{{ t(error) }}</p>
+          }
+
+          <div class="field">
+            <label for="repeat-password">{{ t('reset.repeatPassword') }}</label>
+            <input
+              id="repeat-password"
+              [type]="visible() ? 'text' : 'password'"
+              autocomplete="new-password"
+              [(ngModel)]="repeat"
+            />
+          </div>
+          @if (repeat() && repeat() !== newPassword()) {
+            <p class="text-2xs text-danger" role="alert">{{ t('reset.mismatch') }}</p>
+          }
+          <button
+            type="button"
+            class="text-brand min-h-11 self-start text-sm"
+            (click)="visible.set(!visible())"
+          >
+            {{ visible() ? t('security.hide') : t('security.show') }}
+          </button>
+          <ul class="flex flex-col gap-1" [attr.aria-label]="t('a11y.passwordRules')">
+            @for (rule of rules(); track rule.label) {
+              <li class="text-2xs flex items-center gap-2 text-muted">
+                <span aria-hidden="true" [class.text-success]="rule.met">{{
+                  rule.met ? '✓' : '○'
+                }}</span>
+                <span class="sr-only">{{
+                  rule.met ? t('a11y.ruleMet') : t('a11y.ruleUnmet')
+                }}</span>
+                {{ t(rule.label) }}
+              </li>
+            }
+          </ul>
+
+          @if (changeFailure(); as failure) {
+            <div class="alert alert-danger" role="alert">
+              <span aria-hidden="true">⚠</span>
+              <div>
+                {{ t(failure.key) }}
+                @if (failure.traceId; as traceId) {
+                  <div class="text-2xs mt-1">{{ t('error.reference', { traceId }) }}</div>
+                }
+              </div>
+            </div>
+          }
+
+          <div class="mt-1">
+            <button
+              type="button"
+              class="btn-primary disabled:opacity-40"
+              [disabled]="!canSubmitPassword()"
+              (click)="submitPasswordChange()"
+            >
+              {{ changing() ? t('settingsSecurity.changing') : t('settingsSecurity.savePassword') }}
+            </button>
+          </div>
+        </div>
+      }
+    </div>
+
+    @if (passwordChanged()) {
+      <p class="text-2xs text-brand mt-3 px-1" role="status">
+        {{ t('settingsSecurity.passwordChanged') }}
+      </p>
+    }
+  </div>
+
+  <div class="mt-4 px-4">
+    <div class="mb-2 flex items-center justify-between px-1">
+      <span class="text-2xs font-semibold tracking-wide text-muted uppercase">
+        {{ t('settingsSecurity.devicesHeading') }}
+        @if (!loading() && !failure()) {
+          ({{ sessions().length }})
+        }
+      </span>
+      @if (sessions().length > 1) {
+        <button
+          type="button"
+          class="text-2xs text-brand flex min-h-11 items-center font-semibold"
+          [disabled]="loggingOutAll() || revoking() !== null"
+          (click)="askLogoutAll()"
+        >
+          {{ t('settingsSecurity.logOutAll') }}
+        </button>
+      }
+    </div>
+
+    @if (loading()) {
+      <p class="text-2xs text-muted px-1" role="status">{{ t('settingsSecurity.loading') }}</p>
+    }
+
+    @if (failure(); as failure) {
+      <div class="alert alert-danger" role="alert">
+        <span aria-hidden="true">⚠</span>
+        <div>
+          {{ t(failure.key) }}
+          @if (failure.traceId; as traceId) {
+            <div class="text-2xs mt-1">{{ t('error.reference', { traceId }) }}</div>
+          }
+        </div>
+      </div>
+      <div class="mt-2">
+        <button type="button" class="btn-ghost" (click)="reload()" [disabled]="loading()">
+          {{ t('settingsSecurity.reload') }}
+        </button>
+      </div>
+    }
+
+    @if (!loading() && !failure()) {
+      <div class="overflow-hidden rounded-2xl border bg-white">
+        @for (session of sessions(); track session.id) {
+          <div class="flex min-h-11 items-center gap-3 border-b px-4 py-3 last:border-b-0">
+            @let info = device(session.deviceLabel);
+            <span class="row-ic bg-slate-100" aria-hidden="true">{{ info.icon }}</span>
+            <span class="min-w-0 flex-1">
+              <span class="block truncate text-sm font-medium">
+                {{ info.label }}
+              </span>
+              <span class="text-2xs block text-muted">
+                @if (session.isCurrent) {
+                  {{ t('settingsSecurity.thisDevice') }}
+                } @else {
+                  {{
+                    t('settingsSecurity.lastActive', { at: formatDate(session.lastActiveAtUtc) })
+                  }}
+                }
+              </span>
+            </span>
+            @if (session.isCurrent) {
+              <span class="chip chip-saved">{{ t('settingsSecurity.activeNow') }}</span>
+            } @else {
+              <button
+                type="button"
+                class="text-2xs text-danger flex min-h-11 items-center font-semibold disabled:opacity-40"
+                [disabled]="revoking() !== null || loggingOutAll()"
+                (click)="revokeSession(session)"
+              >
+                {{
+                  revoking() === session.id
+                    ? t('settingsSecurity.loggingOut')
+                    : t('settingsSecurity.logOut')
+                }}
+              </button>
+            }
+          </div>
+        }
+      </div>
+    }
+
+    @if (sessions().length > 1 && !confirmingLogoutAll()) {
+      <button
+        type="button"
+        class="btn-ghost mt-2"
+        [disabled]="revoking() !== null"
+        (click)="askLogoutAll(true)"
+      >
+        {{ t('security.others') }}
+      </button>
+    }
+    @if (revokeError()) {
+      <div class="alert alert-danger mt-2" role="alert">{{ t('security.logoutError') }}</div>
+    }
+    @if (confirmingLogoutAll()) {
+      <div class="alert alert-warn mt-3" role="alertdialog" aria-labelledby="logout-all-confirm">
+        <span aria-hidden="true">⚠</span>
+        <div class="flex-1">
+          <div id="logout-all-confirm">
+            {{
+              othersOnly() ? t('security.confirmOthers') : t('settingsSecurity.logOutAllConfirm')
+            }}
+          </div>
+          <div class="mt-3 flex flex-wrap gap-2">
+            <button
+              type="button"
+              class="text-danger flex min-h-11 items-center text-sm font-semibold disabled:opacity-40"
+              [disabled]="loggingOutAll()"
+              (click)="confirmLogoutAll()"
+            >
+              {{
+                loggingOutAll()
+                  ? t('settingsSecurity.loggingOutAll')
+                  : othersOnly()
+                    ? t('security.others')
+                    : t('settingsSecurity.logOutAll')
+              }}
+            </button>
+            <button
+              type="button"
+              class="text-muted flex min-h-11 items-center text-sm font-semibold disabled:opacity-40"
+              [disabled]="loggingOutAll()"
+              (click)="cancelLogoutAll()"
+            >
+              {{ t('settingsSecurity.cancel') }}
+            </button>
+          </div>
+        </div>
+      </div>
+    }
+  </div>
+  @if (overviewError()) {
+    <div class="mt-4 px-4">
+      <p class="alert alert-danger" role="alert">{{ t('error.unexpected') }}</p>
+      <button type="button" class="btn-ghost" (click)="loadOverview()">
+        {{ t('settingsSecurity.reload') }}
+      </button>
+    </div>
+  }
+</div>

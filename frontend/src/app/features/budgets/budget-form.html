@@ -1,0 +1,126 @@
+<div class="fixed inset-0 z-40 flex items-end justify-center bg-black/50" (click)="close()">
+  <div
+    class="text-ink flex max-h-[85dvh] w-full max-w-md flex-col overflow-hidden rounded-t-2xl bg-white pb-[calc(8px+env(safe-area-inset-bottom))] sm:mb-6 sm:rounded-2xl"
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-label]="editing() ? t('budgets.form.titleEdit') : t('budgets.form.titleNew')"
+    cdkTrapFocus
+    [cdkTrapFocusAutoCapture]="true"
+    (click)="$event.stopPropagation()"
+    (keydown.escape)="close()"
+  >
+    <div class="flex items-center justify-between border-b px-4 py-3">
+      <h2 class="text-base font-semibold">
+        {{ editing() ? t('budgets.form.titleEdit') : t('budgets.form.titleNew') }}
+      </h2>
+      <button
+        type="button"
+        class="text-brand-dark min-h-11 px-2 text-sm font-semibold"
+        (click)="close()"
+      >
+        {{ t('budgets.form.close') }}
+      </button>
+    </div>
+
+    <div class="flex flex-col gap-4 overflow-y-auto p-4">
+      <div class="field">
+        <label for="budget-category">{{ t('budgets.form.category') }}</label>
+        <select
+          id="budget-category"
+          class="mt-1 w-full rounded-xl border bg-white px-3 py-2 text-sm"
+          [ngModel]="categoryId()"
+          (ngModelChange)="categoryId.set($event)"
+        >
+          <option [ngValue]="null">{{ t('budgets.form.wholePeriod') }}</option>
+          @for (option of options(); track option.id) {
+            <option [ngValue]="option.id">{{ option.name }}</option>
+          }
+        </select>
+      </div>
+
+      <div>
+        <span class="mb-1 block text-sm font-medium">{{ t('budgets.form.period') }}</span>
+        <div class="seg" role="radiogroup" [attr.aria-label]="t('budgets.form.period')">
+          <button
+            type="button"
+            role="radio"
+            class="seg-opt"
+            [class.active]="periodType() === 'monthly'"
+            [attr.aria-checked]="periodType() === 'monthly'"
+            (click)="setPeriod('monthly')"
+          >
+            {{ t('budgets.form.monthly') }}
+          </button>
+          <button
+            type="button"
+            role="radio"
+            class="seg-opt"
+            [class.active]="periodType() === 'weekly'"
+            [attr.aria-checked]="periodType() === 'weekly'"
+            (click)="setPeriod('weekly')"
+          >
+            {{ t('budgets.form.weekly') }}
+          </button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="budget-amount">
+          {{ t('budgets.form.limit', { currency: currencyCode() }) }}
+        </label>
+        <input
+          id="budget-amount"
+          type="text"
+          inputmode="decimal"
+          autocomplete="off"
+          [ngModel]="amount()"
+          (ngModelChange)="amount.set($event)"
+        />
+      </div>
+
+      @if (!editing()) {
+        <div class="field">
+          <label for="budget-start">{{ t('budgets.form.startDate') }}</label>
+          <input
+            id="budget-start"
+            type="date"
+            [ngModel]="startDate()"
+            (ngModelChange)="startDate.set($event)"
+          />
+        </div>
+      }
+
+      @if (failure(); as failure) {
+        <div class="alert alert-danger" role="alert">
+          <span aria-hidden="true">⚠</span>
+          <div>{{ t(failure) }}</div>
+        </div>
+      }
+
+      <div class="flex gap-2 pt-1">
+        <button
+          type="button"
+          class="btn-primary flex-1"
+          [disabled]="!canSave() || saving()"
+          (click)="save()"
+        >
+          {{ saving() ? t('budgets.form.saving') : t('budgets.form.save') }}
+        </button>
+        <button type="button" class="btn-ghost flex-1" (click)="close()">
+          {{ t('budgets.form.cancel') }}
+        </button>
+      </div>
+
+      @if (editing()) {
+        <button
+          type="button"
+          class="text-danger min-h-11 text-sm font-semibold disabled:opacity-50"
+          [disabled]="saving()"
+          (click)="requestDelete()"
+        >
+          {{ confirmingDelete() ? t('budgets.form.confirmDelete') : t('budgets.form.delete') }}
+        </button>
+      }
+    </div>
+  </div>
+</div>

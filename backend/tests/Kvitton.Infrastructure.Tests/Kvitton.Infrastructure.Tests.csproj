@@ -1,0 +1,50 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+
+    <!-- P4-12. Deliberately the same id as backend/src/Kvitton.Api, so the smoke test reads the
+         endpoint and the key out of the store P4-10 already put them in rather than asking for
+         them a second time. It is an identifier, not a secret; the secrets themselves live in
+         %APPDATA%\Microsoft\UserSecrets and have never been in this repository. Nothing else in
+         the suite reads it: AzureSmokeSettings is the only caller, and it only gets that far
+         when KVITTON_AZURE_SMOKE says a page may be spent. -->
+    <UserSecretsId>21434845-a59d-4c72-8742-72a19649e865</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" Version="6.0.4" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <!-- P3-04. Spec §22's "EF Core mappings against real SQL Server via Testcontainers", and the
+         reason the concurrency test could be written at all: two callers racing for the last of
+         the 500 pages is a statement about SQL Server's locking, and no in-memory provider has an
+         opinion about it. MIT licensed. It needs a Docker daemon, which not every machine that
+         builds this repository has — Database/SqlServerTestServer.cs is where the tests decide
+         whether one is reachable, and what they do when it is not. -->
+    <PackageReference Include="Testcontainers.MsSql" Version="4.14.0" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Kvitton.Infrastructure\Kvitton.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- P2-23. The only images in the repository. TestImages reads them out of the output
+         directory rather than off a path relative to the source tree, so the files travel with the
+         assembly; Imaging/Fixtures/README.md says where each one came from. Kvitton.Api.Tests
+         links the same files into its own output. -->
+    <None Update="Imaging\Fixtures\**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Synthetic responses exercise the mapper offline. -->
+    <None Update="ReceiptAnalysis\Fixtures\*.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,91 @@
+@let s = session();
+
+@if (s.failed()) {
+  <div class="alert alert-danger mt-3" role="alert">
+    <span aria-hidden="true">⚠</span>
+    <div>{{ t('search.failed') }}</div>
+  </div>
+  <button type="button" class="btn-ghost mt-2" (click)="s.retry()">
+    {{ t('search.retry') }}
+  </button>
+} @else if (s.loading()) {
+  <p class="text-2xs text-muted py-6 text-center" role="status">{{ t('search.loading') }}</p>
+} @else if (s.empty()) {
+  <div class="empty">
+    <div class="text-3xl" aria-hidden="true">🔍</div>
+    <div class="text-base font-semibold">{{ t('search.emptyTitle') }}</div>
+    <p class="text-muted text-sm">{{ t('search.emptyBody', { query: s.trimmed() }) }}</p>
+  </div>
+} @else {
+  @if (s.summary(); as line) {
+    <div class="text-muted mt-2 mb-1 text-xs">{{ line }}</div>
+  }
+
+  @if (s.merchantRows().length > 0) {
+    <div class="text-2xs text-muted mt-3 mb-2 font-semibold tracking-wide uppercase">
+      {{ t('search.merchantsTitle') }}
+    </div>
+    <div class="bg-surface overflow-hidden rounded-2xl border">
+      @for (row of s.merchantRows(); track row.merchantId; let last = $last) {
+        <a
+          class="flex min-h-11 items-center gap-3 p-3"
+          [class.border-b]="!last"
+          [routerLink]="receiptsRoute"
+          [queryParams]="{ merchant: row.merchantId }"
+        >
+          <div class="row-ic bg-slate-100"><span aria-hidden="true">🏬</span></div>
+          <div class="min-w-0 flex-1">
+            <div class="truncate text-sm font-medium">{{ row.name }}</div>
+            <div class="text-2xs text-muted tabular-nums">{{ row.meta }}</div>
+          </div>
+        </a>
+      }
+    </div>
+  }
+
+  @if (s.itemRows().length > 0) {
+    <div class="text-2xs text-muted mt-4 mb-2 font-semibold tracking-wide uppercase">
+      {{ t('search.itemsTitle') }}
+    </div>
+    <div class="bg-surface overflow-hidden rounded-2xl border">
+      @for (row of s.itemRows(); track $index; let last = $last) {
+        <a
+          class="flex min-h-11 items-center gap-3 p-3"
+          [class.border-b]="!last"
+          [routerLink]="[receiptsRoute, row.receiptId]"
+        >
+          <div class="row-ic bg-slate-100"><span aria-hidden="true">🧾</span></div>
+          <div class="min-w-0 flex-1">
+            <div class="truncate text-sm font-medium">{{ row.description }}</div>
+            <div class="text-2xs text-muted">{{ row.meta }}</div>
+          </div>
+          @if (row.price; as price) {
+            <span class="text-sm font-semibold tabular-nums">{{ price }}</span>
+          }
+        </a>
+      }
+    </div>
+  }
+
+  @if (s.receiptRows().length > 0) {
+    <div class="text-2xs text-muted mt-4 mb-2 font-semibold tracking-wide uppercase">
+      {{ t('search.receiptsTitle') }}
+    </div>
+    <div class="bg-surface overflow-hidden rounded-2xl border">
+      @for (row of s.receiptRows(); track row.receiptId; let last = $last) {
+        <a
+          class="flex min-h-11 items-center gap-3 p-3"
+          [class.border-b]="!last"
+          [routerLink]="[receiptsRoute, row.receiptId]"
+        >
+          <div class="row-ic bg-slate-100"><span aria-hidden="true">🧾</span></div>
+          <div class="min-w-0 flex-1">
+            <div class="truncate text-sm font-medium">{{ row.title }}</div>
+            <div class="text-2xs text-muted">{{ row.meta }}</div>
+          </div>
+          <span class="text-sm font-semibold tabular-nums">{{ row.total }}</span>
+        </a>
+      }
+    </div>
+  }
+}

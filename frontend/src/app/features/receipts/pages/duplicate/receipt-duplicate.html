@@ -1,0 +1,177 @@
+<div class="pb-4">
+  <div class="flex items-center justify-between px-4 py-2">
+    <a
+      class="text-brand flex min-h-11 items-center text-sm font-semibold"
+      [routerLink]="reviewRoute()"
+    >
+      {{ t('duplicateCompare.back') }}
+    </a>
+
+    <span class="text-sm font-semibold">{{ t('duplicateCompare.title') }}</span>
+
+    <span class="w-[60px]" aria-hidden="true"></span>
+  </div>
+
+  @if (duplicate(); as duplicate) {
+    <div class="mx-4 alert alert-warn" role="status">
+      <span aria-hidden="true">⚠</span>
+      <div>{{ t('duplicateCompare.warning', { merchant: merchantName() }) }}</div>
+    </div>
+
+    <div class="px-4 mt-3 grid grid-cols-2 gap-3">
+      <div>
+        <div class="text-2xs uppercase tracking-wide text-muted font-semibold mb-2 text-center">
+          {{ t('duplicateCompare.existing') }}
+        </div>
+
+        @if (original(); as original) {
+          <div class="bg-white rounded-xl border overflow-hidden">
+            <div class="h-[150px] w-full bg-[#e8ebef]">
+              @if (originalImage(); as source) {
+                <img class="h-full w-full object-cover" [src]="source" alt="" />
+              }
+            </div>
+
+            <div class="p-2">
+              <div class="text-xs font-semibold">{{ date(original) ?? '—' }}</div>
+              <div class="text-2xs text-muted">{{ meta(original) }}</div>
+              @if (total(original); as amount) {
+                <div class="text-base font-bold tabular-nums mt-1">{{ amount }}</div>
+              }
+              <app-receipt-status-chip
+                class="mt-1 inline-block"
+                [status]="original.status"
+                [waitingReason]="original.waitingReason"
+                [nextAutomaticRetryAtUtc]="original.nextAutomaticRetryAtUtc"
+              />
+            </div>
+          </div>
+        }
+      </div>
+
+      <div>
+        <div class="text-2xs uppercase tracking-wide text-warn font-semibold mb-2 text-center">
+          {{ t('duplicateCompare.new') }}
+        </div>
+
+        @if (copy(); as copy) {
+          <div class="bg-white rounded-xl overflow-hidden" style="border: 2px solid #fcd34d">
+            <div class="h-[150px] w-full bg-[#e8ebef]">
+              @if (copyImage(); as source) {
+                <img class="h-full w-full object-cover" [src]="source" alt="" />
+              }
+            </div>
+
+            <div class="p-2">
+              <div class="text-xs font-semibold">{{ date(copy) ?? '—' }}</div>
+              <div class="text-2xs text-muted">{{ meta(copy) }}</div>
+              @if (total(copy); as amount) {
+                <div class="text-base font-bold tabular-nums mt-1">{{ amount }}</div>
+              }
+              <app-receipt-status-chip
+                class="mt-1 inline-block"
+                [status]="copy.status"
+                [waitingReason]="copy.waitingReason"
+                [nextAutomaticRetryAtUtc]="copy.nextAutomaticRetryAtUtc"
+              />
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+
+    @if (differences().length > 0) {
+      <div class="px-4 mt-4">
+        <div class="bg-white rounded-2xl border p-3">
+          <div class="text-xs font-semibold mb-2">{{ t('duplicateCompare.differences') }}</div>
+
+          @for (row of differences(); track row.labelKey) {
+            <div class="flex items-center justify-between py-1">
+              <span class="text-xs text-muted">{{ t(row.labelKey) }}</span>
+              <span class="text-xs">{{ row.text }}</span>
+            </div>
+          }
+
+          <div class="flex items-center justify-between py-1 border-t mt-1 pt-2">
+            <span class="text-xs text-muted">{{ t('duplicateCompare.image') }}</span>
+            <span class="text-xs text-warn font-medium">{{
+              t('duplicateCompare.imageDifferent')
+            }}</span>
+          </div>
+        </div>
+      </div>
+    }
+
+    @if (resolveFailure(); as failure) {
+      <div class="alert alert-danger mx-4 mt-3" role="alert">
+        <span aria-hidden="true">⚠</span>
+        <div>
+          {{ t(failure.key) }}
+          @if (failure.traceId; as traceId) {
+            <div class="text-2xs mt-1">{{ t('error.reference', { traceId }) }}</div>
+          }
+        </div>
+      </div>
+    }
+
+    <div class="px-4 mt-4 flex flex-col gap-2">
+      <button
+        type="button"
+        class="btn-ghost"
+        [disabled]="resolving()"
+        [attr.aria-busy]="resolving()"
+        (click)="keepBoth()"
+      >
+        {{ resolving() ? t('duplicateCompare.resolving') : t('duplicateCompare.keepBoth') }}
+      </button>
+    </div>
+
+    <p class="text-2xs text-muted text-center mt-3 px-6">{{ t('duplicateCompare.note') }}</p>
+  }
+
+  @if (nothing()) {
+    <div class="empty">
+      <div class="text-3xl" aria-hidden="true">🧾</div>
+      <div class="text-base font-semibold">{{ t('duplicateCompare.nothing.title') }}</div>
+      <p class="text-muted text-sm">{{ t('duplicateCompare.nothing.body') }}</p>
+      <a class="btn-ghost mt-2 w-auto px-4" [routerLink]="reviewRoute()">
+        {{ t('duplicateCompare.nothing.back') }}
+      </a>
+    </div>
+  }
+
+  @if (missing()) {
+    <div class="empty">
+      <div class="text-3xl" aria-hidden="true">🧾</div>
+      <div class="text-base font-semibold">{{ t('duplicateCompare.missing.title') }}</div>
+      <p class="text-muted text-sm">{{ t('duplicateCompare.missing.body') }}</p>
+      <a class="btn-ghost mt-2 w-auto px-4" [routerLink]="receiptsRoute">
+        {{ t('duplicateCompare.missing.back') }}
+      </a>
+    </div>
+  }
+
+  @if (failure(); as failure) {
+    <div class="alert alert-danger mx-4 mt-3" role="alert">
+      <span aria-hidden="true">⚠</span>
+      <div>
+        {{ t(failure.key) }}
+        @if (failure.traceId; as traceId) {
+          <div class="text-2xs mt-1">{{ t('error.reference', { traceId }) }}</div>
+        }
+      </div>
+    </div>
+
+    <div class="mt-2 px-4">
+      <button type="button" class="btn-ghost" (click)="reload()" [disabled]="loading()">
+        {{ t('duplicateCompare.reload') }}
+      </button>
+    </div>
+  }
+
+  @if (loading()) {
+    <p class="text-2xs text-muted mt-3 text-center" role="status">
+      {{ t('duplicateCompare.loading') }}
+    </p>
+  }
+</div>

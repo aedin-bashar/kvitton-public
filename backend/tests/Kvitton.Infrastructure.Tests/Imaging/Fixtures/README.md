@@ -1,0 +1,1 @@
+Synthetic Swedish receipts rendered with Pillow. The JPEGs include artificial make/model EXIF tags to exercise metadata removal. The HEIC is a separate encoding of sample 01. No customer documents are used.

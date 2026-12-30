@@ -1,0 +1,361 @@
+{
+  "status": "succeeded",
+  "analyzeResult": {
+    "apiVersion": "2024-11-30",
+    "modelId": "prebuilt-receipt",
+    "stringIndexType": "utf16CodeUnit",
+    "content": "Testboden AB\n2025-03-01\n10:15:00\nRitblock 20,00 SEK\nProdukt 2 30,00 SEK\nProdukt 3 10,00 SEK\nTOTAL 60,00 SEK",
+    "pages": [
+      {
+        "pageNumber": 1,
+        "words": [
+          {
+            "content": "Testboden",
+            "span": {
+              "offset": 0,
+              "length": 9
+            },
+            "confidence": 0.98
+          },
+          {
+            "content": "AB",
+            "span": {
+              "offset": 10,
+              "length": 2
+            },
+            "confidence": 0.98
+          },
+          {
+            "content": "2025-03-01",
+            "span": {
+              "offset": 13,
+              "length": 10
+            },
+            "confidence": 0.98
+          },
+          {
+            "content": "10:15:00",
+            "span": {
+              "offset": 24,
+              "length": 8
+            },
+            "confidence": 0.98
+          },
+          {
+            "content": "Ritblock",
+            "span": {
+              "offset": 33,
+              "length": 8
+            },
+            "confidence": 0.98
+          },
+          {
+            "content": "20,00",
+            "span": {
+              "offset": 42,
+              "length": 5
+            },
+            "confidence": 0.98
+          },
+          {
+            "content": "SEK",
+            "span": {
+              "offset": 48,
+              "length": 3
+            },
+            "confidence": 0.98
+          },
+          {
+            "content": "Produkt",
+            "span": {
+              "offset": 52,
+              "length": 7
+            },
+            "confidence": 0.98
+          },
+          {
+            "content": "2",
+            "span": {
+              "offset": 60,
+              "length": 1
+            },
+            "confidence": 0.98
+          },
+          {
+            "content": "30,00",
+            "span": {
+              "offset": 62,
+              "length": 5
+            },
+            "confidence": 0.98
+          },
+          {
+            "content": "SEK",
+            "span": {
+              "offset": 68,
+              "length": 3
+            },
+            "confidence": 0.98
+          },
+          {
+            "content": "Produkt",
+            "span": {
+              "offset": 72,
+              "length": 7
+            },
+            "confidence": 0.98
+          },
+          {
+            "content": "3",
+            "span": {
+              "offset": 80,
+              "length": 1
+            },
+            "confidence": 0.98
+          },
+          {
+            "content": "10,00",
+            "span": {
+              "offset": 82,
+              "length": 5
+            },
+            "confidence": 0.98
+          },
+          {
+            "content": "SEK",
+            "span": {
+              "offset": 88,
+              "length": 3
+            },
+            "confidence": 0.98
+          },
+          {
+            "content": "TOTAL",
+            "span": {
+              "offset": 92,
+              "length": 5
+            },
+            "confidence": 0.98
+          },
+          {
+            "content": "60,00",
+            "span": {
+              "offset": 98,
+              "length": 5
+            },
+            "confidence": 0.98
+          },
+          {
+            "content": "SEK",
+            "span": {
+              "offset": 104,
+              "length": 3
+            },
+            "confidence": 0.98
+          }
+        ]
+      }
+    ],
+    "documents": [
+      {
+        "docType": "receipt",
+        "fields": {
+          "MerchantName": {
+            "type": "string",
+            "valueString": "Testboden AB",
+            "content": "Testboden AB",
+            "confidence": 0.98
+          },
+          "MerchantAddress": {
+            "type": "address",
+            "valueAddress": {
+              "streetAddress": "1 Exempelvägen",
+              "postalCode": "SE-111 22",
+              "city": "Teststad"
+            },
+            "content": "1 Exempelvägen SE-111 22 Teststad",
+            "confidence": 0.98
+          },
+          "CountryRegion": {
+            "type": "countryRegion",
+            "valueCountryRegion": "SWE",
+            "content": "SWE",
+            "confidence": 0.98
+          },
+          "TransactionDate": {
+            "type": "date",
+            "valueDate": "2025-03-01",
+            "content": "2025-03-01",
+            "confidence": 0.98
+          },
+          "TransactionTime": {
+            "type": "time",
+            "valueTime": "10:15:00",
+            "content": "10:15:00",
+            "confidence": 0.98
+          },
+          "Total": {
+            "type": "currency",
+            "valueCurrency": {
+              "amount": 60,
+              "currencyCode": "SEK"
+            },
+            "content": "60,00 SEK",
+            "confidence": 0.98
+          },
+          "TotalTax": {
+            "type": "currency",
+            "valueCurrency": {
+              "amount": 12,
+              "currencyCode": "SEK"
+            },
+            "content": "12,00 SEK",
+            "confidence": 0.98
+          },
+          "TaxDetails": {
+            "type": "array",
+            "valueArray": [
+              {
+                "type": "object",
+                "valueObject": {
+                  "Amount": {
+                    "type": "currency",
+                    "valueCurrency": {
+                      "amount": 12,
+                      "currencyCode": "SEK"
+                    },
+                    "content": "12,00 SEK",
+                    "confidence": 0.98
+                  },
+                  "Rate": {
+                    "type": "number",
+                    "valueNumber": 0.25,
+                    "content": "25%",
+                    "confidence": 0.98
+                  }
+                }
+              }
+            ]
+          },
+          "MerchantPhoneNumber": {
+            "type": "phoneNumber",
+            "valuePhoneNumber": "+46701740001",
+            "content": "+46701740001",
+            "confidence": 0.98
+          },
+          "Items": {
+            "type": "array",
+            "valueArray": [
+              {
+                "type": "object",
+                "valueObject": {
+                  "Description": {
+                    "type": "string",
+                    "valueString": "Ritblock",
+                    "content": "Ritblock",
+                    "confidence": 0.98
+                  },
+                  "TotalPrice": {
+                    "type": "currency",
+                    "valueCurrency": {
+                      "amount": 20,
+                      "currencyCode": "SEK"
+                    },
+                    "content": "20,00 SEK",
+                    "confidence": 0.98
+                  },
+                  "Quantity": {
+                    "type": "number",
+                    "valueNumber": 1,
+                    "content": "1",
+                    "confidence": 0.98
+                  },
+                  "Price": {
+                    "type": "currency",
+                    "valueCurrency": {
+                      "amount": 20,
+                      "currencyCode": "SEK"
+                    },
+                    "content": "20,00 SEK",
+                    "confidence": 0.98
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "valueObject": {
+                  "Description": {
+                    "type": "string",
+                    "valueString": "Produkt 2",
+                    "content": "Produkt 2",
+                    "confidence": 0.98
+                  },
+                  "TotalPrice": {
+                    "type": "currency",
+                    "valueCurrency": {
+                      "amount": 30,
+                      "currencyCode": "SEK"
+                    },
+                    "content": "30,00 SEK",
+                    "confidence": 0.98
+                  },
+                  "Quantity": {
+                    "type": "number",
+                    "valueNumber": 1,
+                    "content": "1",
+                    "confidence": 0.98
+                  },
+                  "Price": {
+                    "type": "currency",
+                    "valueCurrency": {
+                      "amount": 30,
+                      "currencyCode": "SEK"
+                    },
+                    "content": "30,00 SEK",
+                    "confidence": 0.98
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "valueObject": {
+                  "Description": {
+                    "type": "string",
+                    "valueString": "Produkt 3",
+                    "content": "Produkt 3",
+                    "confidence": 0.98
+                  },
+                  "TotalPrice": {
+                    "type": "currency",
+                    "valueCurrency": {
+                      "amount": 10,
+                      "currencyCode": "SEK"
+                    },
+                    "content": "10,00 SEK",
+                    "confidence": 0.98
+                  },
+                  "Quantity": {
+                    "type": "number",
+                    "valueNumber": 1,
+                    "content": "1",
+                    "confidence": 0.98
+                  },
+                  "Price": {
+                    "type": "currency",
+                    "valueCurrency": {
+                      "amount": 10,
+                      "currencyCode": "SEK"
+                    },
+                    "content": "10,00 SEK",
+                    "confidence": 0.98
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "confidence": 0.98
+      }
+    ]
+  }
+}

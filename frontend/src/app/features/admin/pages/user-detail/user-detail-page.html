@@ -1,0 +1,278 @@
+<div>
+  <a routerLink="/admin/users" class="text-xs font-semibold text-brand mb-3 inline-block">
+    {{ t('admin.userDetail.back') }}
+  </a>
+
+  @if (failed(); as failure) {
+    <div class="rounded-2xl border bg-white p-6 text-center">
+      <p class="text-sm text-muted">{{ t(failure.key) }}</p>
+      <button type="button" class="btn-ghost btn-sm mt-3" (click)="reload()">
+        {{ t('admin.retry') }}
+      </button>
+    </div>
+  } @else if (loading()) {
+    <p class="text-sm text-muted">{{ t('admin.loading') }}</p>
+  } @else if (user(); as user) {
+    @if (actionError(); as message) {
+      <div class="alert alert-danger mb-3" role="alert">
+        <span aria-hidden="true">⚠</span>
+        <div>{{ message }}</div>
+      </div>
+    }
+
+    <div class="mb-3 rounded-2xl border bg-white p-4">
+      <div class="flex items-center gap-3">
+        <div class="avatar h-14 w-14 text-lg">{{ user.email.slice(0, 2).toUpperCase() }}</div>
+        <div class="flex-1">
+          <div class="text-lg font-bold">{{ user.profile?.displayName || user.email }}</div>
+          <div class="text-xs text-muted">
+            {{ user.email }}
+            @if (memberSince(); as since) {
+              · {{ t('admin.userDetail.memberSince', { date: since }) }}
+            }
+          </div>
+        </div>
+        <div class="flex gap-2">
+          @if (user.emailVerified) {
+            <span class="chip chip-saved">{{ t('admin.userDetail.verified') }}</span>
+          }
+          <span class="chip chip-cat">
+            {{
+              user.roles.includes('Admin')
+                ? t('admin.userDetail.roleAdmin')
+                : t('admin.userDetail.roleUser')
+            }}
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <div class="mb-3 grid grid-cols-4 gap-3">
+      <div class="rounded-2xl border bg-white p-4">
+        <div class="text-2xs font-semibold tracking-wide text-muted uppercase">
+          {{ t('admin.userDetail.receiptsTotal') }}
+        </div>
+        <div class="mt-1 text-xl font-bold tabular-nums">{{ user.receipts.total }}</div>
+      </div>
+      <div class="rounded-2xl border bg-white p-4">
+        <div class="text-2xs font-semibold tracking-wide text-muted uppercase">
+          {{ t('admin.userDetail.saved') }}
+        </div>
+        <div class="mt-1 text-xl font-bold tabular-nums">{{ receiptCountFor('Confirmed') }}</div>
+      </div>
+      <div class="rounded-2xl border bg-white p-4">
+        <div class="text-2xs font-semibold tracking-wide text-muted uppercase">
+          {{ t('admin.userDetail.waiting') }}
+        </div>
+        <div class="mt-1 text-xl font-bold tabular-nums text-warn">
+          {{ receiptCountFor('WaitingForQuota') }}
+        </div>
+      </div>
+      <div class="rounded-2xl border bg-white p-4">
+        <div class="text-2xs font-semibold tracking-wide text-muted uppercase">
+          {{ t('admin.userDetail.failed') }}
+        </div>
+        <div class="mt-1 text-xl font-bold tabular-nums">{{ receiptCountFor('Failed') }}</div>
+      </div>
+    </div>
+
+    <div class="grid gap-3" style="grid-template-columns: 1fr 1fr">
+      <div class="rounded-2xl border bg-white p-4">
+        <div class="mb-3 text-sm font-semibold">{{ t('admin.userDetail.quota') }}</div>
+        <div class="mb-2 flex items-end justify-between">
+          <div>
+            <span class="text-2xl font-bold tabular-nums">{{ user.quota.pagesUsed }}</span>
+            <span class="text-sm font-semibold text-muted">
+              {{ t('admin.userDetail.quotaOfCap', { cap: user.quota.effectiveCap }) }}</span
+            >
+          </div>
+          @if (user.quota.pagesRemaining === 0) {
+            <span class="chip chip-waiting">{{ t('admin.userDetail.capReached') }}</span>
+          }
+        </div>
+        <div class="progress" style="height: 10px">
+          <i
+            [style.width.%]="quotaUsedPercent()"
+            [style.background]="user.quota.pagesRemaining === 0 ? '#d97706' : null"
+          ></i>
+        </div>
+
+        @if (!showCapForm() && !showBonusForm()) {
+          <div class="mt-4 flex gap-2">
+            <button type="button" class="btn-ghost btn-sm" (click)="openCapForm()">
+              {{ t('admin.userDetail.raiseCap') }}
+            </button>
+            <button type="button" class="btn-ghost btn-sm" (click)="openBonusForm()">
+              {{ t('admin.userDetail.grantBonus', { count: 5 }) }}
+            </button>
+          </div>
+        }
+
+        @if (showCapForm()) {
+          <div class="mt-4 flex items-end gap-2">
+            <div class="field flex-1">
+              <label for="cap-input">{{ t('admin.userDetail.capLabel') }}</label>
+              <input
+                id="cap-input"
+                type="number"
+                min="0"
+                [value]="capInput()"
+                (change)="setCapInput($any($event.target).value)"
+              />
+            </div>
+            <button
+              type="button"
+              class="btn-ghost btn-sm"
+              [disabled]="capSaving()"
+              (click)="saveCap()"
+            >
+              {{ capSaving() ? t('admin.userDetail.saving') : t('admin.userDetail.save') }}
+            </button>
+            <button type="button" class="btn-ghost btn-sm" (click)="cancelCapForm()">
+              {{ t('admin.userDetail.cancel') }}
+            </button>
+          </div>
+        }
+
+        @if (showBonusForm()) {
+          <div class="mt-4 flex items-end gap-2">
+            <div class="field flex-1">
+              <label for="bonus-input">{{ t('admin.userDetail.bonusLabel') }}</label>
+              <input
+                id="bonus-input"
+                type="number"
+                min="1"
+                [value]="bonusInput()"
+                (change)="setBonusInput($any($event.target).value)"
+              />
+            </div>
+            <button
+              type="button"
+              class="btn-ghost btn-sm"
+              [disabled]="bonusSaving()"
+              (click)="saveBonus()"
+            >
+              {{ bonusSaving() ? t('admin.userDetail.saving') : t('admin.userDetail.save') }}
+            </button>
+            <button type="button" class="btn-ghost btn-sm" (click)="cancelBonusForm()">
+              {{ t('admin.userDetail.cancel') }}
+            </button>
+          </div>
+        }
+
+        <div class="text-2xs mt-3 text-muted">
+          {{ t('admin.userDetail.waitingNote', { count: receiptCountFor('WaitingForQuota') }) }}
+        </div>
+      </div>
+
+      <div class="rounded-2xl border bg-white p-4">
+        <div class="mb-3 text-sm font-semibold">{{ t('admin.userDetail.actions') }}</div>
+        <div class="flex flex-col gap-2">
+          <div class="flex min-h-11 items-center gap-3 rounded-lg border px-3 py-2 opacity-60">
+            <div class="flex-1 text-xs font-medium">
+              {{ t('admin.userDetail.resendVerification') }}
+            </div>
+            <span class="text-faint" aria-hidden="true">›</span>
+          </div>
+          <div class="flex min-h-11 items-center gap-3 rounded-lg border px-3 py-2 opacity-60">
+            <div class="flex-1 text-xs font-medium">
+              {{ t('admin.userDetail.forcePasswordReset') }}
+            </div>
+            <span class="text-faint" aria-hidden="true">›</span>
+          </div>
+          <button
+            type="button"
+            class="flex min-h-11 items-center gap-3 rounded-lg border px-3 py-2 text-left"
+            [disabled]="roleSaving()"
+            (click)="toggleAdminRole()"
+          >
+            <div class="flex-1 text-xs font-medium">{{ t('admin.userDetail.changeRole') }}</div>
+            <span class="text-xs text-muted">
+              {{
+                user.roles.includes('Admin')
+                  ? t('admin.userDetail.roleAdmin')
+                  : t('admin.userDetail.roleUser')
+              }}
+            </span>
+          </button>
+          <button
+            type="button"
+            class="flex min-h-11 items-center gap-3 rounded-lg border px-3 py-2 text-left"
+            [disabled]="lockSaving()"
+            (click)="toggleLock()"
+          >
+            <div class="text-danger flex-1 text-xs font-medium">
+              {{
+                user.lockedOut
+                  ? t('admin.userDetail.unlockAccount')
+                  : t('admin.userDetail.lockAccount')
+              }}
+            </div>
+            <span class="text-faint" aria-hidden="true">›</span>
+          </button>
+
+          @if (deleteConfirming()) {
+            <div
+              class="rounded-lg border px-3 py-2"
+              style="border-color: #fecaca; background: #fef2f2"
+            >
+              <div class="text-2xs mb-2 font-medium text-danger">
+                {{ t('admin.userDetail.deleteConfirmLabel') }}
+              </div>
+              <input
+                type="email"
+                class="mb-2 w-full rounded border px-2 py-1 text-xs"
+                [attr.aria-label]="t('admin.userDetail.deleteConfirmLabel')"
+                [value]="deleteConfirmEmail()"
+                (input)="setDeleteConfirmEmail($any($event.target).value)"
+              />
+              <div class="flex gap-2">
+                <button
+                  type="button"
+                  class="text-danger text-xs font-semibold disabled:opacity-40"
+                  [disabled]="!canConfirmDelete() || deleteSaving()"
+                  (click)="confirmDelete()"
+                >
+                  {{
+                    deleteSaving()
+                      ? t('admin.userDetail.saving')
+                      : t('admin.userDetail.deleteConfirmButton')
+                  }}
+                </button>
+                <button
+                  type="button"
+                  class="text-xs font-semibold text-muted"
+                  (click)="cancelDelete()"
+                >
+                  {{ t('admin.userDetail.cancel') }}
+                </button>
+              </div>
+            </div>
+          } @else {
+            <button
+              type="button"
+              class="flex min-h-11 items-center gap-3 rounded-lg border px-3 py-2 text-left"
+              style="border-color: #fecaca; background: #fef2f2"
+              (click)="askDelete()"
+            >
+              <div class="flex-1">
+                <div class="text-xs font-bold text-danger">
+                  {{ t('admin.userDetail.deleteAccount') }}
+                </div>
+                <div class="text-2xs" style="color: #991b1b">
+                  {{ t('admin.userDetail.deleteAccountBody') }}
+                </div>
+              </div>
+              <span class="text-danger" aria-hidden="true">›</span>
+            </button>
+          }
+        </div>
+      </div>
+    </div>
+
+    <div class="alert alert-warn mt-3">
+      <span aria-hidden="true">🔒</span>
+      <div>{{ t('admin.userDetail.privacyNote') }}</div>
+    </div>
+  }
+</div>

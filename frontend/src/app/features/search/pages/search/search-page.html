@@ -1,0 +1,59 @@
+<div class="pb-6">
+  <div class="bg-page sticky top-0 z-10 px-4 pt-3 pb-3">
+    <div class="flex items-center gap-2">
+      <div class="bg-surface flex h-11 flex-1 items-center gap-2 rounded-xl border px-3">
+        <span aria-hidden="true" class="text-faint text-sm">🔍</span>
+        <input
+          #field
+          type="search"
+          class="min-w-0 flex-1 bg-transparent text-sm font-medium outline-none"
+          autocomplete="off"
+          [attr.aria-label]="t('search.fieldLabel')"
+          [placeholder]="t('search.placeholder')"
+          [value]="search.query()"
+          (input)="search.input($any($event.target).value)"
+        />
+        @if (search.query().length > 0) {
+          <button
+            type="button"
+            class="text-faint flex h-11 w-8 items-center justify-center text-sm"
+            [attr.aria-label]="t('search.clear')"
+            (click)="clear()"
+          >
+            <span aria-hidden="true">✕</span>
+          </button>
+        }
+      </div>
+      <a
+        class="text-brand flex min-h-11 items-center px-1 text-sm font-semibold"
+        [routerLink]="receiptsRoute"
+      >
+        {{ t('search.cancel') }}
+      </a>
+    </div>
+  </div>
+
+  <div class="px-4">
+    @if (search.idle()) {
+      @if (recent().length > 0) {
+        <div class="text-2xs text-muted mt-3 mb-2 font-semibold tracking-wide uppercase">
+          {{ t('search.recentTitle') }}
+        </div>
+        <div class="flex flex-wrap gap-2">
+          @for (term of recent(); track term) {
+            <button type="button" class="chip chip-cat min-h-11" (click)="repeat(term)">
+              {{ term }}
+            </button>
+          }
+        </div>
+      }
+
+      <div class="alert alert-info mt-4">
+        <span aria-hidden="true">💡</span>
+        <div>{{ t('search.tip') }}</div>
+      </div>
+    } @else {
+      <app-search-results [session]="search" />
+    }
+  </div>
+</div>

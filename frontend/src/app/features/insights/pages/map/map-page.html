@@ -1,0 +1,249 @@
+<div class="pb-6">
+  <div class="flex items-center justify-between px-4 py-2">
+    @if (receiptId) {
+      <a
+        [routerLink]="['/receipts', receiptId]"
+        class="text-brand flex min-h-11 items-center text-sm font-semibold"
+        >{{ t('insightsMap.back') }}</a
+      >
+    } @else {
+      <a routerLink="/insights" class="text-brand flex min-h-11 items-center text-sm font-semibold">
+        {{ t('insights.back') }}
+      </a>
+    }
+    <span class="text-sm font-semibold">{{ t('insightsMap.title') }}</span>
+    <span class="w-14"></span>
+  </div>
+
+  <div class="px-4 mb-3">
+    @if (receiptId) {
+      <div class="flex items-center justify-between text-xs">
+        <span>{{ t('insightsPeriod.allHistory') }}</span
+        ><a routerLink="/map" class="text-brand inline-flex min-h-11 items-center font-semibold">{{
+          t('insightsMap.overview')
+        }}</a>
+      </div>
+      @if (missing()) {
+        <p role="status" class="alert alert-warn">{{ t('insightsMap.missing') }}</p>
+      }
+    } @else {
+      <app-insights-month-picker (periodChange)="reload()" />
+    }
+  </div>
+  @if (placesFailed()) {
+    <div class="px-4">
+      <div class="alert alert-danger" role="alert">
+        <span aria-hidden="true">⚠</span>
+        <div>{{ t('insightsMap.failed') }}</div>
+      </div>
+      <button type="button" class="btn-ghost mt-2" (click)="reload()">
+        {{ t('insights.retry') }}
+      </button>
+    </div>
+  } @else if (placesLoading()) {
+    <p class="text-2xs text-muted py-6 text-center">{{ t('insights.loading') }}</p>
+  } @else if (empty()) {
+    <div class="empty">
+      <div class="text-3xl" aria-hidden="true">🗺️</div>
+      <div class="text-base font-semibold">{{ t('insightsMap.emptyTitle') }}</div>
+      <p class="text-muted text-sm">{{ t('insightsMap.emptyBody') }}</p>
+    </div>
+  } @else {
+    @if (pins().length) {
+      <div class="grid gap-2 px-4 mb-3 md:grid-cols-2">
+        <input
+          #searchInput
+          type="search"
+          class="field min-h-11 min-w-0 text-sm"
+          [attr.aria-label]="t('insightsMap.search')"
+          [placeholder]="t('insightsMap.search')"
+          [value]="query()"
+          (input)="search(searchInput.value)"
+        />
+        <select
+          #shopSelect
+          class="field min-h-11 min-w-0 text-sm"
+          [attr.aria-label]="t('insightsMap.select')"
+          (change)="selection.set(shopSelect.value || null)"
+        >
+          <option value="" [selected]="!selected()">{{ t('insightsMap.overview') }}</option>
+          @for (pin of matches(); track pin.merchantId) {
+            <option [value]="pin.merchantId" [selected]="selected()?.merchantId === pin.merchantId">
+              {{ pin.name ?? t('insightsMap.unknownShop') }} {{ pin.city }} {{ pin.countryCode }}
+            </option>
+          }
+        </select>
+      </div>
+    }
+    @if (query() && !matches().length) {
+      <p role="status" class="text-muted px-4 text-sm">{{ t('insightsMap.none') }}</p>
+    } @else if (!missing() || selected() || query()) {
+      <div [class]="expanded() ? 'h-[300px]' : ''">
+        <div
+          [class]="expanded() ? 'bg-surface fixed inset-0 z-40' : 'relative'"
+          [attr.role]="expanded() ? 'dialog' : null"
+          [attr.aria-modal]="expanded() || null"
+          [attr.aria-label]="expanded() ? t('insightsMap.title') : null"
+          [cdkTrapFocus]="expanded()"
+          (document:keydown.escape)="restoreMap(sizeButton)"
+        >
+          <app-places-map
+            [class.expanded]="expanded()"
+            [pins]="visible()"
+            [focused]="!!selected()"
+            (chosen)="selection.set($event)"
+          />
+          <div
+            class="absolute top-[calc(8px+env(safe-area-inset-top))] right-2 flex items-center gap-2"
+          >
+            @if (mapBadge(); as badge) {
+              <span class="text-2xs rounded-lg bg-white px-2 py-1 font-semibold shadow-md">{{
+                badge
+              }}</span>
+            }
+            @let action = t(expanded() ? 'detail.close' : 'detail.fullscreen');
+            <button
+              #sizeButton
+              type="button"
+              class="text-brand flex h-11 min-w-11 items-center justify-center gap-2 rounded-lg bg-white px-3 text-xs font-semibold shadow-md"
+              [attr.aria-label]="action"
+              [title]="action"
+              (click)="expanded.set(!expanded())"
+            >
+              <svg
+                aria-hidden="true"
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path
+                  [attr.d]="
+                    expanded()
+                      ? 'M9 3v6H3m12-6v6h6M9 21v-6H3m12 6v-6h6'
+                      : 'M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6'
+                  "
+                />
+              </svg>
+              <span class="hidden sm:inline">{{ action }}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    }
+    @if (selected(); as shop) {
+      <div class="mx-4 mt-3 rounded-2xl border bg-surface p-4 text-sm" aria-live="polite">
+        <div class="font-semibold">
+          {{ shop.name ?? t('insightsMap.unknownShop') }} {{ shop.city }} {{ shop.countryCode }}
+        </div>
+        <div class="tabular-nums">
+          {{
+            shop.visits === 1
+              ? t('insightsMap.oneVisit')
+              : t('insightsMap.visits', { count: shop.visits })
+          }}
+          · {{ amount(shop) }}
+        </div>
+        @if (shop.lastVisit) {
+          <div class="text-muted text-xs">{{ t('insightsMap.last') }} {{ shop.lastVisit }}</div>
+        }
+        <a
+          routerLink="/receipts"
+          [queryParams]="{ merchant: shop.merchantId, ...dates() }"
+          class="btn-ghost mt-2"
+          >{{ t('insightsMap.receipts') }}</a
+        >
+      </div>
+    }
+    @if (unmappedNote(); as note) {
+      <p class="text-2xs text-muted mt-2 px-4">{{ note }}</p>
+    }
+
+    @if (cities().length > 0) {
+      <div class="mt-3 px-4">
+        <div class="mb-2 text-sm font-semibold">{{ t('insightsMap.citiesTitle') }}</div>
+        <div class="overflow-hidden rounded-2xl border bg-white">
+          @for (city of cities(); track city.city; let last = $last) {
+            <div class="flex min-h-11 items-center gap-3 p-3" [class.border-b]="!last">
+              <span class="row-ic bg-blue-50" aria-hidden="true">📍</span>
+              <div class="min-w-0 flex-1">
+                <div class="text-sm font-medium">{{ city.city }}</div>
+                <div class="text-2xs text-muted">{{ city.detail }}</div>
+              </div>
+              <div class="text-sm font-bold tabular-nums">{{ city.amount }}</div>
+            </div>
+          }
+        </div>
+      </div>
+    }
+
+    @if (distance().length > 0) {
+      <div class="mt-3 px-4">
+        <div class="mb-2 text-sm font-semibold">{{ t('insightsMap.distanceTitle') }}</div>
+        <div class="flex flex-col gap-3 rounded-2xl border bg-white p-4">
+          @for (band of distance(); track band.label) {
+            <div>
+              <div class="mb-1 flex items-center justify-between">
+                <span class="text-xs font-medium">{{ band.label }}</span>
+                <span class="text-xs font-bold tabular-nums">{{ band.amount }}</span>
+              </div>
+              <div class="progress" style="height: 6px" aria-hidden="true">
+                <i [style.width.%]="band.fill"></i>
+              </div>
+              <div class="text-2xs text-muted mt-1 tabular-nums">{{ band.detail }}</div>
+            </div>
+          }
+        </div>
+      </div>
+    }
+
+    @if (showTrips()) {
+      <div class="mt-3 px-4">
+        <div class="mb-2 text-sm font-semibold">{{ t('insightsMap.tripsTitle') }}</div>
+
+        @if (homeNote(); as note) {
+          <div class="rounded-2xl border bg-white p-3">
+            <p class="text-2xs text-muted">{{ note }}</p>
+            <a
+              routerLink="/settings/profile"
+              class="text-brand mt-1 inline-flex min-h-11 items-center text-xs font-semibold"
+            >
+              {{ t('insightsMap.setHome') }}
+            </a>
+          </div>
+        } @else if (tripsFailed()) {
+          <p class="text-2xs text-muted py-4 text-center" role="alert">
+            {{ t('insightsMap.tripsFailed') }}
+          </p>
+          <button type="button" class="btn-ghost mt-1" (click)="reloadTrips()">
+            {{ t('insights.retry') }}
+          </button>
+        } @else if (tripsLoading()) {
+          <p class="text-2xs text-muted py-4 text-center">{{ t('insights.loading') }}</p>
+        } @else if (tripRows().length > 0) {
+          <div class="flex flex-col gap-2">
+            @for (trip of tripRows(); track trip.city + trip.detail) {
+              <div class="flex items-center gap-3 rounded-2xl border bg-white p-3">
+                <span class="row-ic bg-violet-50" aria-hidden="true">✈️</span>
+                <div class="min-w-0 flex-1">
+                  <div class="text-sm font-semibold">{{ trip.city }}</div>
+                  <div class="text-2xs text-muted">{{ trip.detail }}</div>
+                </div>
+                <div class="text-sm font-bold tabular-nums">{{ trip.amount }}</div>
+              </div>
+            }
+          </div>
+          <p class="text-2xs text-muted mt-2 px-1">{{ t('insightsMap.tripsNote') }}</p>
+        } @else {
+          <div class="rounded-2xl border bg-white p-3">
+            <p class="text-2xs text-muted">{{ t('insightsMap.noTrips') }}</p>
+          </div>
+        }
+      </div>
+    }
+  }
+</div>

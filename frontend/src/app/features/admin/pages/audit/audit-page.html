@@ -1,0 +1,105 @@
+<div>
+  <div class="mb-3 flex items-center justify-between">
+    <div>
+      <div class="text-xl font-bold">{{ t('admin.audit.title') }}</div>
+      <div class="text-xs text-muted">{{ t('admin.audit.subtitle') }}</div>
+    </div>
+
+    <div
+      class="bg-surface flex h-11 items-center gap-2 rounded-lg border px-3"
+      style="width: 240px"
+    >
+      <span aria-hidden="true" class="text-faint text-xs">🔍</span>
+      <input
+        type="search"
+        class="min-w-0 flex-1 bg-transparent text-xs outline-none"
+        autocomplete="off"
+        [attr.aria-label]="t('admin.audit.searchPlaceholder')"
+        [placeholder]="t('admin.audit.searchPlaceholder')"
+        (change)="onSearch($any($event.target).value)"
+      />
+    </div>
+  </div>
+
+  @if (failed(); as failure) {
+    <div class="rounded-2xl border bg-white p-6 text-center">
+      <p class="text-sm text-muted">{{ t(failure.key) }}</p>
+      @if (failure.traceId) {
+        <p class="text-2xs mt-1 text-faint">{{ failure.traceId }}</p>
+      }
+      <button type="button" class="btn-ghost btn-sm mt-3" (click)="reload()">
+        {{ t('admin.retry') }}
+      </button>
+    </div>
+  } @else {
+    <div class="rounded-2xl border bg-white p-4">
+      @if (isEmpty()) {
+        <p class="py-6 text-center text-sm text-muted">{{ t('admin.audit.empty') }}</p>
+      } @else {
+        <div class="overflow-x-auto">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>{{ t('admin.audit.colTime') }}</th>
+                <th>{{ t('admin.audit.colAdmin') }}</th>
+                <th>{{ t('admin.audit.colAction') }}</th>
+                <th>{{ t('admin.audit.colTarget') }}</th>
+                <th>{{ t('admin.audit.colDetail') }}</th>
+                <th>{{ t('admin.audit.colIp') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of rows(); track row.id) {
+                <tr class="zebra">
+                  <td class="tabular-nums text-muted">{{ row.when }}</td>
+                  <td>{{ row.actorEmail }}</td>
+                  <td>
+                    <span class="chip chip-cat">{{ row.action }}</span>
+                  </td>
+                  <td class="text-muted">{{ row.targetId }}</td>
+                  <td>{{ row.detail }}</td>
+                  <td class="text-2xs tabular-nums text-muted">{{ row.ipAddress }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <div class="mt-4 flex items-center justify-between border-t pt-3">
+          <span class="text-xs text-muted">
+            {{
+              t('admin.pagination.showing', {
+                from: (pageNumber() - 1) * 25 + 1,
+                to: (pageNumber() - 1) * 25 + rows().length,
+                total: totalCount(),
+              })
+            }}
+          </span>
+          <div class="flex gap-2">
+            <button
+              type="button"
+              class="chip chip-cat min-h-11 disabled:opacity-40"
+              [disabled]="pageNumber() === 1"
+              (click)="previousPage()"
+            >
+              {{ t('admin.pagination.previous') }}
+            </button>
+            <button
+              type="button"
+              class="chip chip-cat min-h-11 disabled:opacity-40"
+              [disabled]="pageNumber() * 25 >= totalCount()"
+              (click)="nextPage()"
+            >
+              {{ t('admin.pagination.next') }}
+            </button>
+          </div>
+        </div>
+      }
+
+      <div class="alert alert-info mt-4">
+        <span aria-hidden="true">🔒</span>
+        <div>{{ t('admin.audit.note') }}</div>
+      </div>
+    </div>
+  }
+</div>

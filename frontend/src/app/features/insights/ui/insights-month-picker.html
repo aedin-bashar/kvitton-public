@@ -1,0 +1,144 @@
+<div class="flex flex-col items-center gap-1">
+  <div class="flex items-center justify-center gap-2">
+    <button
+      type="button"
+      [style.display]="period.isMonth() ? null : 'none'"
+      class="bg-surface hover:bg-page flex size-11 cursor-pointer items-center justify-center rounded-full border text-xl disabled:opacity-40"
+      [disabled]="!period.canPrevious()"
+      [attr.aria-label]="t('insightsPeriod.previous')"
+      [title]="t('insightsPeriod.previous')"
+      (click)="shift(-1)"
+    >
+      <span aria-hidden="true">‹</span>
+    </button>
+    <details #picker class="relative" (keydown.escape)="close(picker); $event.preventDefault()">
+      <summary
+        class="hover:bg-surface flex min-h-11 max-w-[65vw] text-center cursor-pointer list-none items-center justify-center gap-2 rounded-xl px-4 text-base font-bold sm:text-lg"
+        (click)="begin()"
+        [attr.aria-label]="t('insightsPeriod.choose') + ': ' + period.label()"
+      >
+        {{ period.label() }} <span class="text-faint text-sm" aria-hidden="true">▾</span>
+      </summary>
+      <div
+        class="bg-surface absolute left-1/2 z-20 mt-2 flex w-72 max-w-[85vw] max-h-[60dvh] overflow-y-auto -translate-x-1/2 flex-col rounded-2xl border p-3 shadow-lg"
+      >
+        @if (mode() === 'menu') {
+          @for (key of presets; track key) {
+            <button
+              type="button"
+              class="min-h-11 shrink-0 rounded-xl px-3 text-left hover:bg-page cursor-pointer"
+              [attr.aria-pressed]="
+                period.selected() === key || (key === 'current' && period.isCurrent())
+              "
+              [class.bg-brand-soft]="
+                period.selected() === key || (key === 'current' && period.isCurrent())
+              "
+              (click)="choose(key, picker)"
+            >
+              {{ presetLabel(key) }}
+            </button>
+          }
+          <button
+            type="button"
+            class="min-h-11 shrink-0 text-brand text-left px-3 font-semibold cursor-pointer"
+            (click)="mode.set('month')"
+          >
+            {{ t('insightsPeriod.specific') }}
+          </button>
+          <button
+            type="button"
+            class="min-h-11 shrink-0 text-brand text-left px-3 font-semibold cursor-pointer"
+            (click)="mode.set('custom')"
+          >
+            {{ t('insightsPeriod.custom') }}
+          </button>
+        } @else if (mode() === 'custom') {
+          <form class="flex flex-col gap-3" (submit)="custom($event, picker, from.value, to.value)">
+            <label class="text-sm font-semibold"
+              >{{ t('insightsPeriod.from')
+              }}<input
+                #from
+                class="field mt-1 min-h-11 w-full"
+                type="date"
+                min="1900-01-01"
+                [max]="period.today()"
+                required
+                [value]="minEnd()"
+                (input)="minEnd.set(from.value)"
+            /></label>
+            <label class="text-sm font-semibold"
+              >{{ t('insightsPeriod.to')
+              }}<input
+                #to
+                class="field mt-1 min-h-11 w-full"
+                type="date"
+                [min]="minEnd()"
+                [max]="period.today()"
+                required
+                [value]="period.range().to > period.today() ? period.today() : period.range().to"
+            /></label>
+            <button class="btn-primary cursor-pointer" type="submit">
+              {{ t('insightsPeriod.apply') }}
+            </button>
+          </form>
+        } @else {
+          <form class="flex flex-col gap-3" (submit)="apply($event, picker)">
+            <label class="text-sm font-semibold"
+              >{{ t('insightsPeriod.month') }}
+              <select
+                #month
+                class="field mt-1 min-h-11 w-full"
+                [value]="draftMonth()"
+                (change)="draftMonth.set(+month.value)"
+              >
+                @for (value of months; track value) {
+                  <option [value]="value">{{ monthLabel(value) }}</option>
+                }
+              </select>
+            </label>
+            <label class="text-sm font-semibold"
+              >{{ t('insightsPeriod.year') }}
+              <input
+                #year
+                class="field mt-1 min-h-11 w-full"
+                type="number"
+                min="1900"
+                [max]="+period.current().slice(0, 4)"
+                required
+                step="1"
+                [value]="draftYear()"
+                (input)="draftYear.set(+year.value)"
+              />
+            </label>
+            @if (invalid()) {
+              <p class="text-danger text-xs" role="alert">{{ t('insightsPeriod.invalid') }}</p>
+            }
+            <button class="btn-primary cursor-pointer" type="submit">
+              {{ t('insightsPeriod.apply') }}
+            </button>
+          </form>
+        }
+      </div>
+    </details>
+    <button
+      type="button"
+      [style.display]="period.isMonth() ? null : 'none'"
+      class="bg-surface hover:bg-page flex size-11 cursor-pointer items-center justify-center rounded-full border text-xl disabled:opacity-40"
+      [disabled]="!period.canNext()"
+      [attr.aria-label]="t('insightsPeriod.next')"
+      [title]="t('insightsPeriod.next')"
+      (click)="shift(1)"
+    >
+      <span aria-hidden="true">›</span>
+    </button>
+  </div>
+  @if (period.isMonth() && !period.isCurrent()) {
+    <button
+      type="button"
+      class="text-brand min-h-11 cursor-pointer px-3 text-sm font-semibold"
+      (click)="reset()"
+    >
+      {{ t('insightsPeriod.current') }}
+    </button>
+  }
+</div>

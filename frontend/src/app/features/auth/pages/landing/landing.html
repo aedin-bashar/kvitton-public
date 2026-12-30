@@ -1,0 +1,83 @@
+<div class="welcome">
+  <div class="welcome-copy">
+    <div class="wordmark">
+      <img src="favicon.svg" width="40" height="42" alt="" class="brand-mark" />
+      <span>{{ t('common.appName') }}</span>
+    </div>
+
+    <h1 class="mt-6 leading-tight">
+      {{ t('landing.headline.first') }}<br />{{ t('landing.headline.second') }}
+    </h1>
+    <p class="text-muted mt-3 text-base">{{ t('landing.intro') }}</p>
+
+    <div class="mt-5 flex flex-col gap-2">
+      <a class="btn-primary" routerLink="/register">{{ t('landing.register') }}</a>
+      <a class="btn-ghost" routerLink="/login">{{ t('landing.login') }}</a>
+    </div>
+  </div>
+
+  <div class="welcome-features">
+    <div class="flex items-center gap-3 rounded-2xl border bg-white p-3">
+      <div class="row-ic bg-brand-soft" aria-hidden="true">
+        <svg
+          width="22"
+          height="22"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+        >
+          <path d="M3 7h4l2-3h6l2 3h4v13H3z" />
+          <circle cx="12" cy="13" r="4" />
+        </svg>
+      </div>
+      <div class="flex-1">
+        <div class="text-sm font-semibold">{{ t('landing.feature.capture.title') }}</div>
+        <div class="text-2xs text-muted">{{ t('landing.feature.capture.body') }}</div>
+      </div>
+    </div>
+    <div class="flex items-center gap-3 rounded-2xl border bg-white p-3">
+      <div class="row-ic bg-violet-50" aria-hidden="true">
+        <svg
+          width="22"
+          height="22"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+        >
+          <path d="M2 18l7-7 4 4 8-10m-7 0h7v7" />
+        </svg>
+      </div>
+      <div class="flex-1">
+        <div class="text-sm font-semibold">{{ t('landing.feature.prices.title') }}</div>
+        <div class="text-2xs text-muted">{{ t('landing.feature.prices.body') }}</div>
+      </div>
+    </div>
+    <div class="flex items-center gap-3 rounded-2xl border bg-white p-3">
+      <div class="row-ic bg-amber-50" aria-hidden="true">
+        <svg
+          width="22"
+          height="22"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+        >
+          <path d="M12 2 4 5v6q0 7 8 11 8-4 8-11V5z M8 12l3 3 5-6" />
+        </svg>
+      </div>
+      <div class="flex-1">
+        <div class="text-sm font-semibold">{{ t('landing.feature.returns.title') }}</div>
+        <div class="text-2xs text-muted">{{ t('landing.feature.returns.body') }}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="welcome-footer">
+    <app-language-switcher variant="inline" />
+    <div class="mt-1">
+      <app-legal-links />
+    </div>
+  </div>
+</div>

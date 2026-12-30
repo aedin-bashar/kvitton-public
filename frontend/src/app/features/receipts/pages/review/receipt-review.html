@@ -1,0 +1,402 @@
+<div class="pb-4">
+  <div class="flex items-center justify-between px-4 py-2">
+    <a
+      class="text-brand flex min-h-11 items-center text-sm font-semibold"
+      [routerLink]="detailRoute()"
+    >
+      {{ t('reviewReceipt.back') }}
+    </a>
+
+    <span class="text-sm font-semibold">{{ t('reviewReceipt.title') }}</span>
+
+    <span class="w-[60px]" aria-hidden="true"></span>
+  </div>
+
+  @if (receipt(); as receipt) {
+    <form
+      [formGroup]="form"
+      (ngSubmit)="save()"
+      novalidate
+      class="md:flex md:items-start md:gap-6 md:px-6"
+    >
+      <div class="px-4 md:sticky md:top-4 md:w-[380px] md:shrink-0 md:px-0">
+        <div
+          class="relative mx-auto overflow-hidden rounded-2xl border bg-[#f1f5f9]"
+          style="max-width: 342px"
+        >
+          @if (image(); as source) {
+            <button
+              type="button"
+              class="relative block h-[186px] w-full"
+              [attr.aria-label]="t('detail.fullscreen')"
+              (click)="view()"
+            >
+              <img class="h-full w-full object-cover" [src]="source" alt="" />
+
+              <span
+                class="text-2xs absolute right-2.5 bottom-2.5 rounded-full bg-[rgb(15_23_42_/_0.72)] px-3 py-1 font-semibold text-white"
+                aria-hidden="true"
+              >
+                {{ t('detail.pinch') }}
+              </span>
+            </button>
+          } @else {
+            <div class="h-[186px] w-full" aria-hidden="true"></div>
+          }
+        </div>
+      </div>
+
+      <div class="mt-3 flex flex-col gap-2 px-4 md:mt-0 md:flex-1 md:px-0">
+        @if (receipt.merchantAddress; as address) {
+          <div class="bg-surface flex items-center gap-2 rounded-2xl border p-3">
+            <span aria-hidden="true">📍</span>
+            <div class="text-muted text-xs">{{ address }}</div>
+          </div>
+        }
+
+        <p class="text-muted text-sm" role="note">{{ t('receipts.autoSaved') }}</p>
+
+        @if (pendingDuplicate(); as duplicate) {
+          <div class="alert alert-warn" role="status">
+            <span aria-hidden="true">⚠</span>
+            <div>
+              {{ t('reviewReceipt.duplicateWarning') }}
+              <a class="text-brand font-semibold" [routerLink]="duplicateRoute()">
+                {{ t('reviewReceipt.duplicateWarning.view') }}
+              </a>
+            </div>
+          </div>
+        }
+
+        @if (lowConfidenceCount() > 0) {
+          <div class="alert alert-warn" role="status">
+            <span aria-hidden="true">💡</span>
+            <div>
+              <strong>{{
+                t('reviewReceipt.lowConfidenceCount', { count: lowConfidenceCount() })
+              }}</strong>
+              {{ t('reviewReceipt.lowConfidenceHint') }}
+            </div>
+          </div>
+        }
+
+        @for (item of orderedFields(); track item.key) {
+          <div
+            class="field"
+            [class.field-warn]="item.isLow"
+            [class.field-ok]="item.totalsBadge?.className === 'chip-saved'"
+          >
+            @if (item.isLow) {
+              <div class="flex items-center justify-between">
+                <label [attr.for]="item.key">{{ t(item.labelKey) }}</label>
+                <span class="chip chip-waiting">
+                  {{ t('reviewReceipt.confidence', { percent: item.percentage }) }}
+                </span>
+              </div>
+            } @else if (item.totalsBadge; as badge) {
+              <div class="flex items-center justify-between">
+                <label [attr.for]="item.key">{{ t(item.labelKey) }}</label>
+                <span class="chip" [class]="badge.className">{{ t(badge.labelKey) }}</span>
+              </div>
+            } @else {
+              <label [attr.for]="item.key">{{ t(item.labelKey) }}</label>
+            }
+
+            @switch (item.kind) {
+              @case ('text') {
+                <input
+                  [id]="item.key"
+                  type="text"
+                  [attr.maxlength]="item.maxLength"
+                  [class]="item.valueClass"
+                  [formControlName]="item.controlName"
+                />
+              }
+              @case ('date') {
+                <input [id]="item.key" type="date" [formControlName]="item.controlName" />
+              }
+              @case ('time') {
+                <input [id]="item.key" type="time" step="1" [formControlName]="item.controlName" />
+              }
+              @case ('number') {
+                <input
+                  [id]="item.key"
+                  type="number"
+                  step="0.01"
+                  inputmode="decimal"
+                  [class]="item.valueClass"
+                  [formControlName]="item.controlName"
+                />
+              }
+            }
+          </div>
+        }
+
+        <div
+          class="field"
+          [class.field-invalid]="saveFailure()?.key === 'reviewReceipt.currencyRequired'"
+        >
+          <label for="currencyCode">{{ t('reviewReceipt.currency') }}</label>
+          <input
+            id="currencyCode"
+            type="text"
+            maxlength="3"
+            class="uppercase"
+            formControlName="currencyCode"
+          />
+        </div>
+
+        <div class="field">
+          <label>{{ t('reviewReceipt.category') }}</label>
+          <div class="flex items-center justify-between gap-2">
+            @if (currentCategory(); as category) {
+              <span class="flex min-w-0 items-center gap-2">
+                <span
+                  class="h-[10px] w-[10px] shrink-0 rounded-[3px]"
+                  [style.background]="category.colorHex"
+                  aria-hidden="true"
+                ></span>
+                <span class="val truncate">{{ category.name }}</span>
+              </span>
+            } @else {
+              <span class="val text-muted">{{ t('reviewReceipt.categoryNone') }}</span>
+            }
+
+            <button
+              type="button"
+              class="text-brand min-h-11 shrink-0 text-xs font-semibold"
+              [disabled]="categorySaving()"
+              (click)="openCategoryPicker()"
+            >
+              {{ t('reviewReceipt.categoryChange') }}
+            </button>
+          </div>
+        </div>
+
+        @if (categoryFailure(); as failure) {
+          <div class="alert alert-danger" role="alert">
+            <span aria-hidden="true">⚠</span>
+            <div>
+              {{ t(failure.key) }}
+              @if (failure.traceId; as traceId) {
+                <div class="text-2xs mt-1">{{ t('error.reference', { traceId }) }}</div>
+              }
+            </div>
+          </div>
+        }
+
+        @if (learnedRule(); as learned) {
+          <app-learned-rule-toast
+            [merchant]="learned.merchant"
+            [category]="learned.category"
+            [canUndo]="learned.previousCategoryId !== null"
+            (undo)="undoLearnedRule()"
+            (dismissed)="dismissLearnedRule()"
+          />
+        }
+
+        <div class="mt-2">
+          <div class="mb-2 flex items-center justify-between">
+            <span class="text-sm font-semibold">
+              {{ t('reviewReceipt.items', { count: items().length }) }}
+            </span>
+          </div>
+
+          <div class="bg-surface divide-line divide-y overflow-hidden rounded-2xl border">
+            @for (item of items(); track item.key) {
+              @let active = editingItem() === item.key;
+              <div>
+                <button
+                  type="button"
+                  class="hover:bg-page flex min-h-11 w-full items-center gap-3 p-3 text-left text-sm"
+                  [attr.aria-expanded]="active"
+                  (click)="editingItem.set(active ? null : item.key)"
+                >
+                  <span class="min-w-0 flex-1">
+                    <span class="block font-medium wrap-anywhere">{{
+                      itemName(item.description) || t('reviewReceipt.itemDescription')
+                    }}</span>
+                    @if (item.quantity !== null) {
+                      <span class="text-muted block text-xs tabular-nums"
+                        >{{ t('reviewReceipt.itemQuantity') }}
+                        {{ quantityLabel(item.quantity) }}</span
+                      >
+                    }
+                    @if (itemConfidence(item.confidence); as percent) {
+                      <span class="chip chip-review">{{
+                        t('reviewReceipt.confidence', { percent })
+                      }}</span>
+                    }
+                  </span>
+                  <span class="shrink-0 font-semibold tabular-nums">{{
+                    priceLabel(item.totalPrice)
+                  }}</span>
+                  <svg
+                    class="text-muted shrink-0"
+                    [class.rotate-180]="active"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    aria-hidden="true"
+                  >
+                    <path d="m6 9 6 6 6-6" />
+                  </svg>
+                </button>
+                @if (active) {
+                  <div class="bg-page grid grid-cols-2 gap-3 border-t p-3 text-xs">
+                    <label class="col-span-2 grid gap-1">
+                      {{ t('reviewReceipt.itemDescription') }}
+                      <input
+                        type="text"
+                        maxlength="300"
+                        class="h-11 min-w-0 rounded-xl border bg-white px-3 text-sm"
+                        [attr.aria-label]="t('reviewReceipt.itemDescription')"
+                        [value]="item.description"
+                        (input)="updateItemDescription(item.key, $event)"
+                      />
+                    </label>
+                    <label class="grid min-w-0 gap-1"
+                      >{{ t('reviewReceipt.itemQuantity') }}
+                      <input
+                        type="number"
+                        step="0.001"
+                        inputmode="decimal"
+                        class="h-11 min-w-0 rounded-xl border bg-white px-3 text-sm tabular-nums"
+                        [attr.aria-label]="t('reviewReceipt.itemQuantity')"
+                        [value]="item.quantity ?? ''"
+                        (input)="updateItemQuantity(item.key, $event)"
+                      />
+                    </label>
+                    <label class="grid min-w-0 gap-1"
+                      >{{ t('reviewReceipt.itemPrice') }}
+                      <input
+                        type="number"
+                        step="0.01"
+                        inputmode="decimal"
+                        class="h-11 min-w-0 rounded-xl border bg-white px-3 text-sm tabular-nums"
+                        [attr.aria-label]="t('reviewReceipt.itemPrice')"
+                        [value]="item.totalPrice ?? ''"
+                        (input)="updateItemPrice(item.key, $event)"
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      class="text-danger min-h-11 text-left font-semibold"
+                      [attr.aria-label]="t('reviewReceipt.removeItem')"
+                      (click)="removeItem(item.key)"
+                    >
+                      {{ t('reviewReceipt.removeItem') }}
+                    </button>
+                    <button
+                      type="button"
+                      class="text-brand min-h-11 text-right font-semibold"
+                      (click)="editingItem.set(null)"
+                    >
+                      {{ t('reviewReceipt.done') }}
+                    </button>
+                  </div>
+                }
+              </div>
+            } @empty {
+              <p class="text-muted p-3 text-sm">{{ t('reviewReceipt.itemsEmpty') }}</p>
+            }
+            @if (incompleteItems()) {
+              <p class="text-muted px-3 py-2 text-xs">{{ t('reviewReceipt.partial') }}</p>
+            }
+            <button
+              type="button"
+              class="text-brand hover:bg-page min-h-11 w-full p-3 text-center text-sm font-semibold"
+              (click)="addItem()"
+            >
+              {{ t('reviewReceipt.addItem') }}
+            </button>
+          </div>
+        </div>
+
+        @if (saveFailure(); as failure) {
+          <div class="alert alert-danger mt-2" role="alert">
+            <span aria-hidden="true">⚠</span>
+            <div>
+              {{ t(failure.key) }}
+              @if (failure.traceId; as traceId) {
+                <div class="text-2xs mt-1">{{ t('error.reference', { traceId }) }}</div>
+              }
+            </div>
+          </div>
+        }
+
+        @if (saved()) {
+          <div class="alert alert-ok mt-2" role="status">
+            <span aria-hidden="true">✓</span>
+            <div>{{ t('reviewReceipt.saved') }}</div>
+          </div>
+        }
+
+        <div
+          class="bg-page sticky bottom-0 z-10 mt-2 flex flex-col gap-2 pt-2 pb-[calc(12px+env(safe-area-inset-bottom))] md:static md:bg-transparent md:pb-0"
+        >
+          <button
+            type="submit"
+            class="btn-primary"
+            [disabled]="saving()"
+            [attr.aria-busy]="saving()"
+          >
+            {{ saving() ? t('reviewReceipt.saving') : t('reviewReceipt.save') }}
+          </button>
+        </div>
+      </div>
+    </form>
+  }
+
+  @if (missing()) {
+    <div class="empty">
+      <div class="text-3xl" aria-hidden="true">🧾</div>
+      <div class="text-base font-semibold">{{ t('reviewReceipt.missing.title') }}</div>
+      <p class="text-muted text-sm">{{ t('reviewReceipt.missing.body') }}</p>
+      <a class="btn-ghost mt-2 w-auto px-4" [routerLink]="receiptsRoute">
+        {{ t('reviewReceipt.missing.back') }}
+      </a>
+    </div>
+  }
+
+  @if (failure(); as failure) {
+    <div class="alert alert-danger mx-4 mt-3" role="alert">
+      <span aria-hidden="true">⚠</span>
+      <div>
+        {{ t(failure.key) }}
+        @if (failure.traceId; as traceId) {
+          <div class="text-2xs mt-1">{{ t('error.reference', { traceId }) }}</div>
+        }
+      </div>
+    </div>
+
+    <div class="mt-2 px-4">
+      <button type="button" class="btn-ghost" (click)="reload()" [disabled]="loading()">
+        {{ t('reviewReceipt.reload') }}
+      </button>
+    </div>
+  }
+
+  @if (loading()) {
+    <p class="text-2xs text-muted mt-3 text-center" role="status">
+      {{ t('reviewReceipt.loading') }}
+    </p>
+  }
+</div>
+
+@if (image(); as source) {
+  @if (viewing()) {
+    <app-receipt-image-viewer [source]="source" (closed)="closeViewer()" />
+  }
+}
+
+@if (pickingCategory()) {
+  <app-category-picker
+    [currentCategoryId]="currentCategory()?.id ?? null"
+    (picked)="chooseCategory($event)"
+    (closed)="closeCategoryPicker()"
+  />
+}

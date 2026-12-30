@@ -1,0 +1,89 @@
+<app-insights-period-caption />
+<div class="pb-6">
+  <div class="flex items-center justify-between px-4 py-2">
+    <a routerLink="/insights" class="text-brand flex min-h-11 items-center text-sm font-semibold">
+      {{ t('insights.back') }}
+    </a>
+    <span class="text-sm font-semibold">{{ t('insightsMerchants.title') }}</span>
+    <span class="w-14"></span>
+  </div>
+
+  <div class="px-4">
+    <div class="seg mb-3" role="tablist" [attr.aria-label]="t('insightsMerchants.metricLabel')">
+      <button
+        type="button"
+        role="tab"
+        class="seg-opt"
+        [class.active]="metric() === 'spend'"
+        [attr.aria-selected]="metric() === 'spend'"
+        (click)="showMetric('spend')"
+      >
+        {{ t('insightsMerchants.bySpend') }}
+      </button>
+      <button
+        type="button"
+        role="tab"
+        class="seg-opt"
+        [class.active]="metric() === 'visits'"
+        [attr.aria-selected]="metric() === 'visits'"
+        (click)="showMetric('visits')"
+      >
+        {{ t('insightsMerchants.byVisits') }}
+      </button>
+    </div>
+
+    @if (failed()) {
+      <div class="alert alert-danger" role="alert">
+        <span aria-hidden="true">⚠</span>
+        <div>{{ t('insightsMerchants.failed') }}</div>
+      </div>
+      <button type="button" class="btn-ghost mt-2" (click)="reload()">
+        {{ t('insights.retry') }}
+      </button>
+    } @else if (empty()) {
+      <div class="empty">
+        <div class="text-3xl" aria-hidden="true">🏪</div>
+        <div class="text-base font-semibold">{{ t('insightsMerchants.emptyTitle') }}</div>
+        <p class="text-muted text-sm">{{ t('insightsMerchants.emptyBody') }}</p>
+      </div>
+    } @else if (rows().length > 0) {
+      <div class="flex flex-col gap-4 rounded-2xl border bg-white p-4">
+        @for (row of rows(); track row.merchantId) {
+          <a routerLink="/insights/merchants/{{ row.merchantId }}" class="block">
+            <div class="mb-1 flex items-center justify-between">
+              <span class="text-sm font-medium">{{ row.name }}</span>
+              <span class="text-sm font-bold tabular-nums">{{ row.headline }}</span>
+            </div>
+            <div class="progress" style="height: 6px">
+              <i [style.width.%]="row.fill"></i>
+            </div>
+            <div class="text-2xs text-muted mt-1">{{ row.detail }}</div>
+          </a>
+        }
+      </div>
+    } @else {
+      <p class="text-2xs text-muted py-6 text-center">{{ t('insights.loading') }}</p>
+    }
+  </div>
+
+  @if (period.isMonth() && newMerchants().length > 0) {
+    <div class="mt-3 px-4">
+      <div class="mb-2 text-sm font-semibold">{{ newHeading() }}</div>
+      <div class="overflow-hidden rounded-2xl border bg-white">
+        @for (shop of newMerchants(); track shop.merchantId; let last = $last) {
+          <a
+            class="flex min-h-11 items-center gap-3 p-3"
+            [class.border-b]="!last"
+            routerLink="/insights/merchants/{{ shop.merchantId }}"
+          >
+            <span class="row-ic bg-brand-soft" aria-hidden="true">🏪</span>
+            <div class="min-w-0 flex-1">
+              <div class="text-sm font-medium">{{ shop.name }}</div>
+              <div class="text-2xs text-muted">{{ shop.firstVisit }}</div>
+            </div>
+          </a>
+        }
+      </div>
+    </div>
+  }
+</div>

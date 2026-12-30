@@ -1,0 +1,123 @@
+<div>
+  <div class="mb-4 flex items-center justify-between">
+    <div class="text-xl font-bold">{{ t('admin.users.title') }}</div>
+    <div class="flex items-center gap-2">
+      <div
+        class="bg-surface flex h-11 items-center gap-2 rounded-lg border px-3"
+        style="width: 230px"
+      >
+        <span aria-hidden="true" class="text-faint text-xs">🔍</span>
+        <input
+          type="search"
+          class="min-w-0 flex-1 bg-transparent text-xs outline-none"
+          [attr.aria-label]="t('admin.users.searchPlaceholder')"
+          [placeholder]="t('admin.users.searchPlaceholder')"
+          (change)="onSearch($any($event.target).value)"
+        />
+      </div>
+      @for (option of filters; track option.value) {
+        <button
+          type="button"
+          class="chip min-h-11"
+          [class.chip-dark]="statusFilter() === option.value"
+          [class.chip-cat]="statusFilter() !== option.value"
+          (click)="setFilter(option.value)"
+        >
+          {{ t(option.labelKey) }}
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (failed(); as failure) {
+    <div class="rounded-2xl border bg-white p-6 text-center">
+      <p class="text-sm text-muted">{{ t(failure.key) }}</p>
+      <button type="button" class="btn-ghost btn-sm mt-3" (click)="reload()">
+        {{ t('admin.retry') }}
+      </button>
+    </div>
+  } @else if (loading()) {
+    <p class="text-sm text-muted">{{ t('admin.loading') }}</p>
+  } @else {
+    <div class="rounded-2xl border bg-white p-4">
+      @if (rows().length === 0) {
+        <p class="py-6 text-center text-sm text-muted">{{ t('admin.users.empty') }}</p>
+      } @else {
+        <div class="overflow-x-auto">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>{{ t('admin.users.colUser') }}</th>
+                <th>{{ t('admin.users.colRole') }}</th>
+                <th>{{ t('admin.users.colStatus') }}</th>
+                <th>{{ t('admin.users.colReceipts') }}</th>
+                <th>{{ t('admin.users.colQuota') }}</th>
+                <th>{{ t('admin.users.colCreated') }}</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of rows(); track row.id) {
+                <tr class="zebra">
+                  <td>
+                    <div class="flex items-center gap-2">
+                      <div class="avatar h-8 w-8 text-2xs">{{ row.initials }}</div>
+                      <div class="font-medium">{{ row.email }}</div>
+                    </div>
+                  </td>
+                  <td>
+                    <span class="chip chip-review">{{ t(row.roleKey) }}</span>
+                  </td>
+                  <td>
+                    <span class="chip {{ row.statusChip }}">{{ t(row.statusKey) }}</span>
+                  </td>
+                  <td class="tabular-nums">{{ row.receiptCount }}</td>
+                  <td
+                    class="tabular-nums"
+                    [class.text-warn]="row.quotaWarn"
+                    [class.font-semibold]="row.quotaWarn"
+                  >
+                    {{ row.quotaLabel }}
+                  </td>
+                  <td class="text-muted">{{ row.created }}</td>
+                  <td class="text-right">
+                    <a
+                      [routerLink]="['/admin/users', row.id]"
+                      class="text-xs font-semibold text-brand"
+                    >
+                      {{ t('admin.users.open') }}
+                    </a>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <div class="mt-4 flex items-center justify-between border-t pt-3">
+          <span class="text-xs text-muted">
+            {{ t('admin.pagination.showing', { from: 1, to: rows().length, total: totalCount() }) }}
+          </span>
+          <div class="flex gap-2">
+            <button
+              type="button"
+              class="chip chip-cat min-h-11 disabled:opacity-40"
+              [disabled]="pageNumber() === 1"
+              (click)="previousPage()"
+            >
+              {{ t('admin.pagination.previous') }}
+            </button>
+            <button
+              type="button"
+              class="chip chip-cat min-h-11 disabled:opacity-40"
+              [disabled]="pageNumber() * 25 >= totalCount()"
+              (click)="nextPage()"
+            >
+              {{ t('admin.pagination.next') }}
+            </button>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>

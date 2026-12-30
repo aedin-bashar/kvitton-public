@@ -1,0 +1,298 @@
+<div class="px-4 pt-3 pb-6">
+  <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-bold">{{ t('nav.receipts') }}</h1>
+      <p class="text-muted text-xs">{{ countLabel() }}</p>
+    </div>
+
+    <div class="bg-surface flex h-11 w-full items-center gap-2 rounded-xl border px-3 md:w-72">
+      <span aria-hidden="true" class="text-faint text-sm"
+        ><svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M3 10a7 7 0 1 0 14 0 7 7 0 1 0-14 0M15 15l6 6" /></svg
+      ></span>
+      <input
+        #searchField
+        type="search"
+        class="min-w-0 flex-1 bg-transparent text-sm font-medium outline-none"
+        autocomplete="off"
+        [attr.aria-label]="t('search.fieldLabel')"
+        [placeholder]="t('search.placeholder')"
+        [value]="query()"
+        (input)="onSearchInput($any($event.target).value)"
+        (keydown.escape)="clearSearch()"
+      />
+      @if (query().length > 0) {
+        <button
+          type="button"
+          class="text-faint flex h-11 w-11 items-center justify-center text-sm"
+          [attr.aria-label]="t('search.clear')"
+          (click)="clearSearch()"
+        >
+          <span aria-hidden="true">✕</span>
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (failedCount() > 0 || status() !== null) {
+    <div class="mb-3 flex gap-2" role="group" [attr.aria-label]="t('receipts.filter')">
+      <button
+        type="button"
+        class="flex min-h-11 items-center"
+        [attr.aria-pressed]="status() === null"
+        (click)="filterBy(null)"
+      >
+        <span class="chip" [class]="status() === null ? 'chip-dark' : 'chip-cat'">
+          {{ t('receipts.filter.all') }}
+        </span>
+      </button>
+      <button
+        type="button"
+        class="flex min-h-11 items-center"
+        [attr.aria-pressed]="status() === 'Failed'"
+        (click)="filterBy('Failed')"
+      >
+        <span class="chip" [class]="status() === 'Failed' ? 'chip-dark' : 'chip-failed'">
+          {{ t('receipts.filter.failed', { count: failedCount() }) }}
+        </span>
+      </button>
+    </div>
+  }
+
+  @if (dates().from && dates().to) {
+    <div class="alert alert-info mb-3 items-center">
+      <div class="flex-1">{{ dates().from }} – {{ dates().to }}</div>
+      <a
+        class="flex min-h-11 items-center font-semibold"
+        [routerLink]="receiptsRoute"
+        [queryParams]="{ from: null, to: null }"
+        queryParamsHandling="merge"
+        >{{ t('receipts.filter.all') }}</a
+      >
+    </div>
+  }
+
+  @if (categoryLabel(); as label) {
+    <div class="alert alert-info mb-3 items-center">
+      <span aria-hidden="true"
+        ><svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M10 3a9 9 0 1 0 11 11H10z M14 2v8h8a9 9 0 0 0-8-8z" /></svg
+      ></span>
+      <div class="flex-1">{{ t('receipts.filter.showing', { category: label }) }}</div>
+      <a class="font-semibold" [routerLink]="receiptsRoute">{{ t('receipts.filter.all') }}</a>
+    </div>
+  }
+
+  @if (merchantLabel(); as label) {
+    <div class="alert alert-info mb-3 items-center">
+      <span aria-hidden="true">🏬</span>
+      <div class="flex-1">{{ t('receipts.filter.showing', { category: label }) }}</div>
+      <a class="font-semibold" [routerLink]="receiptsRoute">{{ t('receipts.filter.all') }}</a>
+    </div>
+  }
+
+  @if (rows().length > 0) {
+    <!-- Mobile: cards -->
+    <div class="bg-surface divide-line divide-y overflow-hidden rounded-2xl border md:hidden">
+      @for (item of rows(); track item.id) {
+        <app-receipt-row [item]="item" class="block" />
+      }
+    </div>
+
+    <!-- Desktop: table -->
+    <div class="bg-surface hidden overflow-hidden rounded-2xl border md:block">
+      <table class="w-full border-collapse text-left">
+        <caption class="sr-only">
+          {{
+            t('receipts.table.caption')
+          }}
+        </caption>
+        <thead>
+          <tr class="text-muted border-b text-xs">
+            <th scope="col" class="w-16 p-3">
+              <span class="sr-only">{{ t('receipts.table.image') }}</span>
+            </th>
+            <th scope="col" class="p-3" [attr.aria-sort]="ariaSort('merchant')">
+              <button
+                type="button"
+                class="flex min-h-11 items-center gap-1"
+                (click)="sort('merchant')"
+              >
+                {{ t('receipts.table.merchant') }}
+                <span aria-hidden="true">{{ arrow('merchant') }}</span>
+              </button>
+            </th>
+            <th scope="col" class="p-3">{{ t('receipts.table.category') }}</th>
+            <th scope="col" class="p-3" [attr.aria-sort]="ariaSort('purchaseDate')">
+              <button
+                type="button"
+                class="flex min-h-11 items-center gap-1"
+                (click)="sort('purchaseDate')"
+              >
+                {{ t('receipts.table.purchaseDate') }}
+                <span aria-hidden="true">{{ arrow('purchaseDate') }}</span>
+              </button>
+            </th>
+            <th scope="col" class="p-3 text-right" [attr.aria-sort]="ariaSort('amount')">
+              <button
+                type="button"
+                class="ml-auto flex min-h-11 items-center gap-1"
+                (click)="sort('amount')"
+              >
+                {{ t('receipts.table.amount') }}
+                <span aria-hidden="true">{{ arrow('amount') }}</span>
+              </button>
+            </th>
+            <th scope="col" class="w-14 p-3">
+              <span class="sr-only">{{ t('receipts.table.actions') }}</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of rows(); track item.id) {
+            <tr
+              class="hover:bg-page cursor-pointer border-b last:border-b-0"
+              (click)="openRow($event, item)"
+            >
+              <td class="px-3 py-2">
+                <app-receipt-thumbnail [receiptId]="item.id" />
+              </td>
+              <td class="px-3 py-2">
+                <a class="block text-sm font-semibold" [routerLink]="[receiptsRoute, item.id]">{{
+                  item.merchantName || t('receipts.unknownMerchant')
+                }}</a>
+                @if (simpleStatus(item); as badge) {
+                  <span class="chip {{ badge.className }} mt-1">{{ t(badge.key) }}</span>
+                }
+              </td>
+              <td class="text-muted px-3 py-2 text-sm">{{ categoryOf(item) }}</td>
+              <td class="text-muted px-3 py-2 text-sm whitespace-nowrap tabular-nums">
+                {{ dateLabel(item) }}
+              </td>
+              <td class="px-3 py-2 text-right text-sm font-bold whitespace-nowrap tabular-nums">
+                {{ item.totalAmount === null ? '—' : totalLabel(item) }}
+              </td>
+              <td class="px-3 py-2">
+                <details class="relative">
+                  <summary
+                    class="hover:bg-page flex size-11 cursor-pointer list-none items-center justify-center rounded-xl text-lg"
+                    [attr.aria-label]="t('receipts.table.actions')"
+                  >
+                    <span aria-hidden="true">⋯</span>
+                  </summary>
+                  <div
+                    class="bg-surface absolute right-0 z-20 mt-1 flex w-48 flex-col rounded-xl border py-1 shadow-lg"
+                  >
+                    <a
+                      class="hover:bg-page px-4 py-2.5 text-sm"
+                      [routerLink]="[receiptsRoute, item.id, 'review']"
+                    >
+                      {{ t('receipts.table.edit') }}
+                    </a>
+                    @if (item.reanalysis?.eligible) {
+                      <button
+                        type="button"
+                        class="hover:bg-page px-4 py-2.5 text-left text-sm"
+                        [disabled]="reanalyzing() !== null"
+                        (click)="reanalyze(item)"
+                      >
+                        {{ t('reanalysis.action') }}
+                      </button>
+                    }
+                    <a
+                      class="text-danger hover:bg-page px-4 py-2.5 text-sm"
+                      [routerLink]="[receiptsRoute, item.id, 'delete']"
+                    >
+                      {{ t('receipts.table.delete') }}
+                    </a>
+                  </div>
+                </details>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+  @if (empty() && searchTerm(); as term) {
+    <div class="empty">
+      <div class="text-3xl" aria-hidden="true">
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M3 10a7 7 0 1 0 14 0 7 7 0 1 0-14 0M15 15l6 6" />
+        </svg>
+      </div>
+      <div class="text-base font-semibold">{{ t('search.emptyTitle') }}</div>
+      <p class="text-muted text-sm">{{ t('search.emptyBody', { query: term }) }}</p>
+    </div>
+  } @else if (empty()) {
+    <div class="empty">
+      <div class="text-3xl" aria-hidden="true">🧾</div>
+      <div class="text-base font-semibold">
+        {{
+          status() === null && category() === null && merchant() === null && !dates().from
+            ? t('receipts.empty.title')
+            : t('receipts.empty.filtered')
+        }}
+      </div>
+      @if (status() === null && category() === null && merchant() === null && !dates().from) {
+        <p class="text-muted text-sm">{{ t('receipts.empty.body') }}</p>
+      }
+    </div>
+  }
+
+  @if (failure(); as failure) {
+    <div class="alert alert-danger mt-3" role="alert">
+      <span aria-hidden="true">⚠</span>
+      <div>
+        {{ t(failure.key) }}
+        @if (failure.traceId; as traceId) {
+          <div class="text-2xs mt-1">{{ t('error.reference', { traceId }) }}</div>
+        }
+      </div>
+    </div>
+    <button type="button" class="btn-ghost mt-2" (click)="reload()" [disabled]="loading()">
+      {{ t('receipts.reload') }}
+    </button>
+  }
+
+  @if (loading()) {
+    <p class="text-2xs text-muted mt-3 text-center" role="status">{{ t('receipts.loading') }}</p>
+  }
+
+  @if (hasMore() && failure() === null) {
+    <button #more type="button" class="btn-ghost mt-3" (click)="loadMore()" [disabled]="loading()">
+      {{ t('receipts.more') }}
+    </button>
+  }
+</div>

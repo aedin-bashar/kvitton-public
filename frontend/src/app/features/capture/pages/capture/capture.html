@@ -1,0 +1,148 @@
+<div class="flex min-h-dvh flex-col bg-[#0b1220] pb-[env(safe-area-inset-bottom)] text-white">
+  <div class="flex items-center justify-between px-4 py-2">
+    <button
+      type="button"
+      class="flex h-11 w-11 items-center justify-center rounded-full bg-white/12 text-[17px] text-white"
+      (click)="close()"
+      [attr.aria-label]="t('a11y.closeCamera')"
+    >
+      <span aria-hidden="true">✕</span>
+    </button>
+
+    <h1 class="text-sm font-semibold text-white">{{ t('capture.title') }}</h1>
+
+    @if (torchSupported) {
+      <button
+        type="button"
+        class="flex h-11 w-11 items-center justify-center rounded-full bg-white/12 text-[15px] text-white"
+        (click)="toggleTorch()"
+        [attr.aria-pressed]="torchOn()"
+        [attr.aria-label]="torchOn() ? t('a11y.torchOff') : t('a11y.torchOn')"
+      >
+        <span aria-hidden="true">⚡</span>
+      </button>
+    } @else {
+      <span class="h-11 w-11"></span>
+    }
+  </div>
+
+  @if (state() === 'unavailable') {
+    <div class="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
+      <div class="text-3xl" aria-hidden="true">📷</div>
+      <h2 class="text-base font-semibold">{{ t('capture.unavailable.title') }}</h2>
+      <p class="text-sm text-[#94a3b8]">{{ t('capture.unavailable.body') }}</p>
+
+      <label class="btn-primary mt-2 w-full max-w-xs cursor-pointer">
+        {{ t('capture.unavailable.take') }}
+        <input
+          class="sr-only"
+          type="file"
+          accept="image/*"
+          capture="environment"
+          [attr.aria-label]="t('capture.unavailable.take')"
+          (change)="pick($event)"
+        />
+      </label>
+
+      <label class="btn-ghost text-ink w-full max-w-xs cursor-pointer">
+        {{ t('capture.unavailable.pick') }}
+        <input
+          class="sr-only"
+          type="file"
+          accept="image/*"
+          multiple
+          [attr.aria-label]="t('a11y.pickImage')"
+          (change)="pick($event)"
+        />
+      </label>
+    </div>
+  } @else {
+    <div class="flex min-h-0 flex-1 items-center justify-center px-4 pt-3.5">
+      <div
+        class="relative aspect-[33/47] h-full max-h-[470px] w-auto max-w-full overflow-hidden rounded-2xl bg-gradient-to-b from-[#1e293b] to-[#0f172a]"
+      >
+        @if (state() === 'live') {
+          <video #preview class="h-full w-full object-cover" autoplay playsinline muted></video>
+        } @else {
+          <p
+            class="absolute inset-0 flex items-center justify-center text-sm text-[#94a3b8]"
+            role="status"
+          >
+            {{ t('capture.starting') }}
+          </p>
+        }
+
+        <svg
+          class="pointer-events-none absolute inset-0 h-full w-full"
+          viewBox="0 0 330 470"
+          fill="none"
+          stroke="#2dd4bf"
+          stroke-width="3.5"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <path
+            d="M30 66V42a12 12 0 0 1 12-12h24M264 30h24a12 12 0 0 1 12 12v24M300 404v24a12 12 0 0 1-12 12h-24M66 440H42a12 12 0 0 1-12-12v-24"
+          />
+        </svg>
+      </div>
+    </div>
+
+    <p class="mt-4 text-center text-sm text-[#94a3b8]">{{ t('capture.guide') }}</p>
+
+    <div class="mt-4 flex items-center justify-center gap-6">
+      <label
+        class="flex h-12 w-12 cursor-pointer items-center justify-center rounded-xl bg-white/12 text-[19px]"
+      >
+        <span aria-hidden="true">🖼</span>
+        <input
+          class="sr-only"
+          type="file"
+          accept="image/*"
+          multiple
+          [attr.aria-label]="t('a11y.pickImage')"
+          (change)="pick($event)"
+        />
+      </label>
+
+      <button
+        type="button"
+        class="h-[74px] w-[74px] rounded-full border-[5px] border-white/28 bg-white disabled:opacity-50"
+        (click)="shoot()"
+        [disabled]="state() !== 'live' || busy()"
+        [attr.aria-label]="t('a11y.shutter')"
+      ></button>
+
+      <span class="w-12" aria-hidden="true"></span>
+    </div>
+  }
+
+  @if (awaitingConnection()) {
+    <p class="mt-4 text-center text-sm text-white" role="status">
+      {{
+        uploads.storageFailed()
+          ? t('upload.storageFailed')
+          : uploads.busy()
+            ? t('upload.preparing')
+            : t('upload.queued', { count: uploads.waiting() })
+      }}
+    </p>
+  }
+
+  @if (notice(); as message) {
+    <div class="alert alert-warn mx-4 mt-3" role="status">
+      <span aria-hidden="true">⚠</span>
+      <div>{{ t(message) }}</div>
+    </div>
+  }
+
+  @if (!connectivity.online()) {
+    <a
+      class="mx-auto mt-4 mb-4 flex w-fit max-w-[92%] items-center gap-2 rounded-full bg-[rgb(217_119_6_/_0.18)] px-3 py-2"
+      [routerLink]="offlineRoute"
+    >
+      <span class="text-[13px]" aria-hidden="true">📴</span>
+      <span class="text-xs font-medium text-[#fcd34d]">{{ t('capture.offline') }}</span>
+    </a>
+  }
+</div>

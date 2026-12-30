@@ -1,0 +1,113 @@
+<div>
+  <div class="mb-4 text-xl font-bold">{{ t('admin.processing.title') }}</div>
+
+  @if (failed(); as failure) {
+    <div class="rounded-2xl border bg-white p-6 text-center">
+      <p class="text-sm text-muted">{{ t(failure.key) }}</p>
+      @if (failure.traceId) {
+        <p class="text-2xs mt-1 text-faint">{{ failure.traceId }}</p>
+      }
+      <button type="button" class="btn-ghost btn-sm mt-3" (click)="reload()">
+        {{ t('admin.retry') }}
+      </button>
+    </div>
+  } @else if (loading()) {
+    <p class="text-sm text-muted">{{ t('admin.loading') }}</p>
+  } @else if (summary(); as summary) {
+    <div class="mb-4 grid grid-cols-4 gap-3">
+      <div class="rounded-2xl border bg-white p-4">
+        <div class="text-2xs font-semibold tracking-wide text-muted uppercase">
+          {{ t('admin.processing.succeeded') }}
+        </div>
+        <div class="mt-1 text-2xl font-bold tabular-nums text-success">
+          {{ summary.successRatePercent === null ? '—' : summary.successRatePercent + ' %' }}
+        </div>
+      </div>
+      <div class="rounded-2xl border bg-white p-4">
+        <div class="text-2xs font-semibold tracking-wide text-muted uppercase">
+          {{ t('admin.processing.windowAttempts') }}
+        </div>
+        <div class="mt-1 text-2xl font-bold tabular-nums">{{ summary.windowAttempts }}</div>
+      </div>
+      <div class="rounded-2xl border bg-white p-4">
+        <div class="text-2xs font-semibold tracking-wide text-muted uppercase">
+          {{ t('admin.processing.quotaExhausted') }}
+        </div>
+        <div class="mt-1 text-2xl font-bold tabular-nums text-warn">
+          {{ summary.quotaExhausted }}
+        </div>
+      </div>
+      <div class="rounded-2xl border bg-white p-4">
+        <div class="text-2xs font-semibold tracking-wide text-muted uppercase">
+          {{ t('admin.processing.technicalFailures') }}
+        </div>
+        <div class="mt-1 text-2xl font-bold tabular-nums text-danger">
+          {{ summary.technicalFailures }}
+        </div>
+      </div>
+    </div>
+
+    <div class="rounded-2xl border bg-white p-4">
+      <div class="mb-2 text-sm font-semibold">{{ t('admin.processing.recent') }}</div>
+
+      @if (rows().length === 0) {
+        <p class="py-6 text-center text-sm text-muted">{{ t('admin.processing.empty') }}</p>
+      } @else {
+        <div class="overflow-x-auto">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>{{ t('admin.processing.colTime') }}</th>
+                <th>{{ t('admin.processing.colReceipt') }}</th>
+                <th>{{ t('admin.processing.colAttempt') }}</th>
+                <th>{{ t('admin.processing.colOutcome') }}</th>
+                <th>{{ t('admin.processing.colErrorCode') }}</th>
+                <th>{{ t('admin.processing.colDuration') }}</th>
+                <th>{{ t('admin.processing.colOperation') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of rows(); track row.receiptId + row.attemptNumber) {
+                <tr class="zebra">
+                  <td class="tabular-nums text-muted">{{ row.when }}</td>
+                  <td class="tabular-nums">{{ row.receiptId }}</td>
+                  <td class="tabular-nums">{{ row.attemptNumber }}</td>
+                  <td>
+                    <span class="chip {{ row.outcomeChip }}">{{ row.outcome }}</span>
+                  </td>
+                  <td class="text-2xs">{{ row.errorCode }}</td>
+                  <td class="tabular-nums">{{ row.duration }}</td>
+                  <td class="text-2xs tabular-nums text-muted">{{ row.providerOperationId }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <div class="mt-4 flex items-center justify-between border-t pt-3">
+          <span class="text-xs text-muted">
+            {{ t('admin.pagination.showing', { from: 1, to: rows().length, total: totalCount() }) }}
+          </span>
+          <div class="flex gap-2">
+            <button
+              type="button"
+              class="chip chip-cat min-h-11 disabled:opacity-40"
+              [disabled]="pageNumber() === 1"
+              (click)="previousPage()"
+            >
+              {{ t('admin.pagination.previous') }}
+            </button>
+            <button
+              type="button"
+              class="chip chip-cat min-h-11 disabled:opacity-40"
+              [disabled]="pageNumber() * 20 >= totalCount()"
+              (click)="nextPage()"
+            >
+              {{ t('admin.pagination.next') }}
+            </button>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>

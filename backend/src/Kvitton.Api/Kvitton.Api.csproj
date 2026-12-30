@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <!-- Development secrets live outside the repository, in the user secrets store. P1-07 needs
+         it for Jwt:SigningKey; the Azure key, SMTP password, and seeded admin password follow
+         in Phases 1 and 4. See README.md. -->
+    <UserSecretsId>21434845-a59d-4c72-8742-72a19649e865</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Endpoint handlers are internal: they are plumbing, not API surface. They are also the
+         only part of an endpoint testable without booting a host, which the test suite cannot
+         do until P1-23 settles what it points the schema guard at. -->
+    <InternalsVisibleTo Include="Kvitton.Api.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Kvitton.Application\Kvitton.Application.csproj" />
+    <ProjectReference Include="..\Kvitton.Infrastructure\Kvitton.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Design-time only. The EF tools require this in the startup project, and this is the
+         startup project for `dotnet ef` because the appsettings files live here. No code in
+         this project uses it — PrivateAssets=all keeps it, and Roslyn, out of the published
+         output, and Kvitton.Architecture.Tests still sees no EF Core dependency because no
+         type here touches one. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16">
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+  </ItemGroup>
+
+</Project>

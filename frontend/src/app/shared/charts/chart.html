@@ -1,0 +1,22 @@
+<figure class="chart" role="img" [attr.aria-label]="label()">
+  @if (empty()) {
+    <div class="chart-empty">
+      <ng-content select="[chartEmpty]" />
+    </div>
+  } @else {
+    <div
+      echarts
+      class="chart-plot"
+      [style.height]="height()"
+      [options]="resolvedOption()"
+      [theme]="theme"
+      [initOpts]="initOpts"
+      [loading]="loading()"
+      [autoResize]="true"
+    ></div>
+  }
+
+  <figcaption class="chart-fallback">
+    <ng-content select="[chartFallback]" />
+  </figcaption>
+</figure>

@@ -1,0 +1,91 @@
+<div class="pb-4">
+  <div class="flex items-center justify-between px-4 py-2">
+    <a
+      class="text-brand flex min-h-11 items-center text-sm font-semibold"
+      [routerLink]="detailRoute()"
+    >
+      {{ t('detail.back') }}
+    </a>
+    <span class="text-sm font-semibold">{{ t('delete.title') }}</span>
+    <span class="min-h-11" style="width: 56px"></span>
+  </div>
+
+  @if (receipt(); as receipt) {
+    <div class="px-4">
+      <div class="bg-surface flex items-center gap-3 overflow-hidden rounded-2xl border p-3">
+        <app-receipt-thumbnail [receiptId]="receipt.id" />
+        <div class="min-w-0 flex-1">
+          <div class="truncate text-sm font-semibold">
+            {{ receipt.merchant?.value ?? t('receipts.unknownMerchant') }}
+          </div>
+          @if (date(receipt); as date) {
+            <div class="text-2xs text-muted">{{ date }}</div>
+          }
+        </div>
+        @if (total(receipt); as total) {
+          <div class="text-base font-bold tabular-nums">{{ total }}</div>
+        }
+      </div>
+    </div>
+
+    <div class="alert alert-danger mx-4 mt-3" role="group" aria-labelledby="delete-receipt-heading">
+      <span aria-hidden="true">⚠</span>
+      <div class="flex-1">
+        <div id="delete-receipt-heading" class="text-danger text-sm font-bold">
+          {{ t('delete.warningTitle') }}
+        </div>
+        <p class="mt-1">{{ t('delete.warningBody') }}</p>
+      </div>
+    </div>
+
+    @if (deleteFailure(); as failure) {
+      <div class="alert alert-danger mx-4 mt-3" role="alert">
+        <span aria-hidden="true">⚠</span>
+        <div>
+          {{ t(failure.key) }}
+          @if (failure.traceId; as traceId) {
+            <div class="text-2xs mt-1">{{ t('error.reference', { traceId }) }}</div>
+          }
+        </div>
+      </div>
+    }
+
+    <div class="mt-4 flex flex-col gap-2 px-4">
+      <button
+        type="button"
+        class="bg-danger inline-flex min-h-11 items-center justify-center rounded-xl px-4 text-sm font-semibold text-white disabled:opacity-40"
+        [disabled]="deleting()"
+        (click)="confirmDelete()"
+      >
+        {{ deleting() ? t('delete.deleting') : t('delete.confirm') }}
+      </button>
+      <button type="button" class="btn-ghost" [disabled]="deleting()" (click)="cancelDelete()">
+        {{ t('delete.cancel') }}
+      </button>
+    </div>
+
+    <p class="text-2xs text-muted mt-3 px-6 text-center">{{ t('delete.footer') }}</p>
+  }
+
+  @if (failure(); as failure) {
+    <div class="alert alert-danger mx-4 mt-3" role="alert">
+      <span aria-hidden="true">⚠</span>
+      <div>
+        {{ t(failure.key) }}
+        @if (failure.traceId; as traceId) {
+          <div class="text-2xs mt-1">{{ t('error.reference', { traceId }) }}</div>
+        }
+      </div>
+    </div>
+
+    <div class="mt-2 px-4">
+      <button type="button" class="btn-ghost" (click)="reload()" [disabled]="loading()">
+        {{ t('detail.reload') }}
+      </button>
+    </div>
+  }
+
+  @if (loading()) {
+    <p class="text-2xs text-muted mt-3 text-center" role="status">{{ t('detail.loading') }}</p>
+  }
+</div>

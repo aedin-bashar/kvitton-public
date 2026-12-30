@@ -1,0 +1,39 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" Version="6.0.4" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+
+    <!-- P1-17. Rate limiting is middleware: it only exists once there is a pipeline, a routed
+         endpoint, and a request, so it cannot be tested the way every other endpoint here is —
+         by calling the handler. TestHost runs the real pipeline in process, over no socket, which
+         means no port to collide with and nothing for a firewall to prompt about. Pinned to
+         10.0.10, the same servicing band as the other Microsoft packages in this repository. -->
+    <PackageReference Include="Microsoft.AspNetCore.TestHost" Version="10.0.10" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Kvitton.Api\Kvitton.Api.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Share synthetic image fixtures with the decoder tests. -->
+    <None Include="..\Kvitton.Infrastructure.Tests\Imaging\Fixtures\*.jpg"
+          Link="Fixtures\%(Filename)%(Extension)"
+          CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\Kvitton.Infrastructure.Tests\Imaging\Fixtures\*.heic"
+          Link="Fixtures\%(Filename)%(Extension)"
+          CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

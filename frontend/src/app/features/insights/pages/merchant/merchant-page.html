@@ -1,0 +1,132 @@
+@if (allHistory()) {
+  <p class="text-muted px-4 pt-2 text-xs">{{ t('insightsPeriod.allHistory') }}</p>
+} @else {
+  <app-insights-period-caption />
+}
+<div class="pb-4">
+  <div class="flex items-center justify-between px-4 py-2">
+    <button
+      type="button"
+      class="text-brand flex min-h-11 items-center text-sm font-semibold"
+      (click)="back()"
+    >
+      {{ t('merchant.back') }}
+    </button>
+
+    <span class="truncate px-2 text-sm font-semibold">
+      {{ spending()?.name }}
+    </span>
+
+    <span class="w-10"></span>
+  </div>
+
+  @if (spending(); as shop) {
+    <div class="px-4">
+      <div class="bg-surface rounded-2xl border p-4">
+        <div class="flex items-center gap-3">
+          <div
+            class="flex h-12 w-12 items-center justify-center rounded-xl bg-amber-50 text-[22px]"
+            aria-hidden="true"
+          >
+            🏪
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="truncate text-base font-bold">{{ shop.name }}</div>
+            @if (address(); as line) {
+              <div class="text-2xs text-muted truncate">{{ line }}</div>
+            }
+          </div>
+        </div>
+
+        <div class="mt-4 grid grid-cols-3 gap-2">
+          <div>
+            <div class="text-2xs text-muted font-semibold tracking-wide uppercase">
+              {{ t('merchant.total') }}
+            </div>
+            <div class="text-lg font-bold tabular-nums">{{ amount(shop.totalSpent) }}</div>
+          </div>
+          <div>
+            <div class="text-2xs text-muted font-semibold tracking-wide uppercase">
+              {{ t('merchant.visits') }}
+            </div>
+            <div class="text-lg font-bold tabular-nums">{{ amount(shop.visits) }}</div>
+          </div>
+          <div>
+            <div class="text-2xs text-muted font-semibold tracking-wide uppercase">
+              {{ t('merchant.average') }}
+            </div>
+            <div class="text-lg font-bold tabular-nums">{{ amount(shop.averageBasket) }}</div>
+          </div>
+        </div>
+
+        @if (visitSpan(); as span) {
+          <div class="text-2xs text-muted mt-3 border-t pt-3">{{ span }}</div>
+        }
+      </div>
+    </div>
+
+    @if (usualItems().length > 0) {
+      <div class="mt-3 px-4">
+        <div class="mb-2 text-sm font-semibold">{{ t('merchant.usualItems') }}</div>
+        <div class="bg-surface overflow-hidden rounded-2xl border">
+          @for (item of usualItems(); track item.description; let last = $last) {
+            <div class="flex items-center justify-between p-3" [class.border-b]="!last">
+              <div class="min-w-0 pr-2">
+                <div class="truncate text-sm">{{ item.description }}</div>
+                <div class="text-2xs text-muted">
+                  {{ t('merchant.timesBought', { count: item.timesBought }) }}
+                </div>
+              </div>
+              @if (item.price; as price) {
+                <div class="shrink-0 text-sm font-semibold tabular-nums">{{ price }}</div>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    }
+
+    <div class="mt-3 px-4">
+      <a
+        class="btn-ghost"
+        [routerLink]="receiptsRoute"
+        [queryParams]="{ merchant: shop.merchantId }"
+      >
+        {{ t('merchant.showAllReceipts', { count: shop.visits }) }}
+      </a>
+    </div>
+  }
+
+  @if (missing()) {
+    <div class="empty">
+      <div class="text-3xl" aria-hidden="true">🏪</div>
+      <div class="text-base font-semibold">{{ t('merchant.missing.title') }}</div>
+      <p class="text-muted text-sm">{{ t('merchant.missing.body') }}</p>
+      <a class="btn-ghost mt-2 w-auto px-4" [routerLink]="receiptsRoute">
+        {{ t('merchant.missing.back') }}
+      </a>
+    </div>
+  }
+
+  @if (failure(); as failure) {
+    <div class="alert alert-danger mx-4 mt-3" role="alert">
+      <span aria-hidden="true">⚠</span>
+      <div>
+        {{ t(failure.key) }}
+        @if (failure.traceId; as traceId) {
+          <div class="text-2xs mt-1">{{ t('error.reference', { traceId }) }}</div>
+        }
+      </div>
+    </div>
+
+    <div class="mt-2 px-4">
+      <button type="button" class="btn-ghost" (click)="reload()" [disabled]="loading()">
+        {{ t('merchant.reload') }}
+      </button>
+    </div>
+  }
+
+  @if (loading()) {
+    <p class="text-2xs text-muted mt-3 text-center" role="status">{{ t('merchant.loading') }}</p>
+  }
+</div>

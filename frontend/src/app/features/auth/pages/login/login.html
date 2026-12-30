@@ -1,0 +1,135 @@
+<div class="mx-auto flex min-h-dvh w-full max-w-md flex-col">
+  <div class="px-5 pt-6">
+    <img src="favicon.svg" width="40" height="42" alt="" class="brand-mark" />
+    <h1 class="text-2xl font-bold">{{ t('login.title') }}</h1>
+    <p class="text-muted mt-1 text-sm">{{ t('login.subtitle') }}</p>
+
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <div class="mt-5 flex flex-col gap-3">
+        <div>
+          <div class="field" [class.field-invalid]="showError(form.controls.email)">
+            <label for="email">{{ t('common.email') }}</label>
+            <input
+              id="email"
+              type="email"
+              inputmode="email"
+              autocomplete="email"
+              formControlName="email"
+              [attr.aria-invalid]="showError(form.controls.email)"
+              [attr.aria-describedby]="showError(form.controls.email) ? 'email-error' : null"
+            />
+          </div>
+          @if (showError(form.controls.email)) {
+            <p id="email-error" class="text-2xs text-danger mt-1">
+              {{
+                form.controls.email.hasError('required')
+                  ? t('form.email.required')
+                  : t('form.email.invalid')
+              }}
+            </p>
+          }
+        </div>
+
+        <div>
+          <div class="field" [class.field-invalid]="showError(form.controls.password)">
+            <div class="flex items-center justify-between">
+              <label for="password">{{ t('common.password') }}</label>
+              <button
+                type="button"
+                class="text-2xs text-faint inline-flex min-h-11 items-center px-1"
+                [attr.aria-label]="showPassword() ? t('a11y.hidePassword') : t('a11y.showPassword')"
+                (click)="toggleVisibility()"
+              >
+                {{ showPassword() ? t('common.hidePassword') : t('common.showPassword') }}
+              </button>
+            </div>
+            <input
+              id="password"
+              [type]="showPassword() ? 'text' : 'password'"
+              autocomplete="current-password"
+              formControlName="password"
+              [attr.aria-invalid]="showError(form.controls.password)"
+              [attr.aria-describedby]="showError(form.controls.password) ? 'password-error' : null"
+            />
+          </div>
+          @if (showError(form.controls.password)) {
+            <p id="password-error" class="text-2xs text-danger mt-1">
+              {{ t('form.password.required') }}
+            </p>
+          }
+        </div>
+      </div>
+
+      @if (needsCode()) {
+        <div class="field mt-4">
+          <label for="login-code">{{ t('security.code') }}</label>
+          <input
+            id="login-code"
+            formControlName="code"
+            autocomplete="one-time-code"
+            maxlength="32"
+          />
+        </div>
+        <p class="text-2xs mt-2 text-muted" role="status">{{ t('security.loginHelp') }}</p>
+      }
+
+      <div class="mt-4 flex items-center justify-between">
+        <button
+          type="button"
+          role="switch"
+          class="flex min-h-11 items-center gap-2"
+          aria-describedby="remember-help"
+          [attr.aria-checked]="rememberMe()"
+          (click)="toggleRememberMe()"
+        >
+          <span class="switch" [class.on]="rememberMe()" aria-hidden="true"></span>
+          <span class="text-sm font-medium">{{ t('login.rememberMe') }}</span>
+        </button>
+      </div>
+      <div id="remember-help" class="text-2xs text-muted mt-2">
+        {{ rememberMe() ? t('login.rememberMe.on') : t('login.rememberMe.off') }}
+      </div>
+
+      @if (failure(); as problem) {
+        <div class="alert alert-danger mt-4" role="alert">
+          <span aria-hidden="true">⚠</span>
+          <div>
+            {{ t(problem.key, problem.params) }}
+            @if (problem.traceId; as traceId) {
+              <div class="text-2xs mt-1 opacity-80">{{ t('error.reference', { traceId }) }}</div>
+            }
+          </div>
+        </div>
+      }
+
+      <button class="btn-primary mt-5" type="submit" [disabled]="busy()" [attr.aria-busy]="busy()">
+        {{ busy() ? t('common.working') : t('login.submit') }}
+      </button>
+    </form>
+
+    <div class="mt-4 text-center">
+      <a
+        class="text-brand-dark inline-flex min-h-11 items-center px-2 text-sm font-semibold"
+        routerLink="/forgot-password"
+        >{{ t('login.forgotPassword') }}</a
+      >
+    </div>
+
+    <div class="mt-6 flex items-center gap-3">
+      <div class="flex-1 border-b"></div>
+      <span class="text-2xs text-faint">{{ t('login.or') }}</span>
+      <div class="flex-1 border-b"></div>
+    </div>
+
+    <a class="btn-ghost mt-4" routerLink="/register">{{ t('login.register') }}</a>
+  </div>
+
+  <div class="mt-auto px-5 pt-6 pb-4">
+    <div class="mx-auto" style="width: 190px">
+      <app-language-switcher />
+    </div>
+    <div class="mt-2">
+      <app-legal-links />
+    </div>
+  </div>
+</div>

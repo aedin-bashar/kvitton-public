@@ -1,0 +1,2 @@
+# Keep C# checkouts consistent with .editorconfig and Linux CI.
+*.cs text eol=lf

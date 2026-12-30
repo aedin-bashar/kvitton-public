@@ -1,0 +1,148 @@
+<div>
+  <div class="mb-4 text-xl font-bold">{{ t('admin.settings.title') }}</div>
+
+  @if (failed(); as failure) {
+    <div class="rounded-2xl border bg-white p-6 text-center">
+      <p class="text-sm text-muted">{{ t(failure.key) }}</p>
+      <button type="button" class="btn-ghost btn-sm mt-3" (click)="reload()">
+        {{ t('admin.retry') }}
+      </button>
+    </div>
+  } @else if (loading()) {
+    <p class="text-sm text-muted">{{ t('admin.loading') }}</p>
+  } @else {
+    <div class="grid gap-3" style="grid-template-columns: 1fr 1fr">
+      <div class="flex flex-col gap-3">
+        <div class="rounded-2xl border bg-white p-4">
+          <div class="mb-3 text-sm font-semibold">{{ t('admin.settings.registration') }}</div>
+          <div class="flex flex-col gap-2">
+            <div class="flex min-h-11 items-center gap-3 rounded-lg border px-3 py-2">
+              <div class="flex-1">
+                <div class="text-xs font-medium">{{ t('admin.settings.openSignup') }}</div>
+                <div class="text-2xs text-muted">{{ t('admin.settings.openSignupBody') }}</div>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                class="flex min-h-11 shrink-0 items-center"
+                [attr.aria-checked]="signupOpen()"
+                [attr.aria-label]="t('admin.settings.openSignup')"
+                (click)="toggleSignupOpen()"
+              >
+                <span class="switch" [class.on]="signupOpen()" aria-hidden="true"></span>
+              </button>
+            </div>
+
+            <div class="flex min-h-11 items-center gap-3 rounded-lg border px-3 py-2">
+              <div class="flex-1">
+                <div class="text-xs font-medium">{{ t('admin.settings.requireVerified') }}</div>
+                <div class="text-2xs text-muted">{{ t('admin.settings.requireVerifiedBody') }}</div>
+              </div>
+              <span class="switch on" aria-hidden="true"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="rounded-2xl border bg-white p-4">
+          <div class="mb-3 text-sm font-semibold">{{ t('admin.settings.quota') }}</div>
+          <div class="flex flex-col gap-2">
+            <div class="flex min-h-11 items-center gap-3 rounded-lg border px-3 py-2">
+              <div class="flex-1 text-xs font-medium">{{ t('admin.settings.defaultCap') }}</div>
+              <input
+                type="number"
+                min="1"
+                class="w-16 rounded border px-2 py-1 text-right text-sm font-bold tabular-nums"
+                [attr.aria-label]="t('admin.settings.defaultCap')"
+                [value]="defaultUserMonthlyPages()"
+                (change)="setDefaultUserMonthlyPages($any($event.target).value)"
+              />
+            </div>
+            <div class="flex min-h-11 items-center gap-3 rounded-lg border px-3 py-2">
+              <div class="flex-1">
+                <div class="text-xs font-medium">{{ t('admin.settings.globalLimit') }}</div>
+                <div class="text-2xs text-muted">{{ t('admin.settings.globalLimitBody') }}</div>
+              </div>
+              <span class="text-sm font-bold tabular-nums text-muted">{{ globalLimit() }}</span>
+            </div>
+            <div class="flex min-h-11 items-center gap-3 rounded-lg border px-3 py-2">
+              <div class="flex-1 text-xs font-medium">{{ t('admin.settings.checkInterval') }}</div>
+              <span class="text-sm font-bold tabular-nums">{{
+                t('admin.settings.checkIntervalValue')
+              }}</span>
+            </div>
+          </div>
+          <div class="alert alert-warn mt-3">
+            <span aria-hidden="true">🔒</span>
+            <div>{{ t('admin.settings.globalLimitLocked') }}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-3">
+        <div class="rounded-2xl border bg-white p-4">
+          <div class="mb-3 text-sm font-semibold">{{ t('admin.settings.banner') }}</div>
+          <div class="field" [class.field-ok]="maintenanceBannerText().length > 0">
+            <label for="banner-text">{{ t('admin.settings.bannerLabel') }}</label>
+            <textarea
+              id="banner-text"
+              rows="3"
+              [placeholder]="t('admin.settings.bannerPlaceholder')"
+              [value]="maintenanceBannerText()"
+              (change)="setBannerText($any($event.target).value)"
+            ></textarea>
+          </div>
+        </div>
+
+        <div class="rounded-2xl border bg-white p-4">
+          <div class="mb-3 text-sm font-semibold">{{ t('admin.settings.upload') }}</div>
+          <div class="flex flex-col gap-2">
+            <div class="flex min-h-11 items-center gap-3 rounded-lg border px-3 py-2">
+              <div class="flex-1 text-xs font-medium">{{ t('admin.settings.maxFileSize') }}</div>
+              <span class="text-sm font-bold tabular-nums">{{
+                t('admin.settings.maxFileSizeValue')
+              }}</span>
+            </div>
+            <div class="flex min-h-11 items-center gap-3 rounded-lg border px-3 py-2">
+              <div class="flex-1 text-xs font-medium">{{ t('admin.settings.allowedTypes') }}</div>
+              <span class="text-2xs text-muted">{{ t('admin.settings.allowedTypesValue') }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="rounded-2xl border bg-white p-4">
+          <div class="mb-2 text-sm font-semibold">{{ t('admin.settings.email') }}</div>
+          <button
+            type="button"
+            class="btn-ghost btn-sm mt-1 w-full"
+            [disabled]="sendingTest()"
+            (click)="sendTestEmail()"
+          >
+            {{ sendingTest() ? t('admin.settings.sending') : t('admin.settings.sendTestEmail') }}
+          </button>
+          @if (testResult(); as result) {
+            <p
+              class="text-2xs mt-2"
+              role="status"
+              [class.text-success]="result.sent"
+              [class.text-danger]="!result.sent"
+            >
+              {{ result.sent ? t('admin.settings.testSent') : t('admin.settings.testFailed') }}
+            </p>
+          }
+        </div>
+      </div>
+    </div>
+
+    <div class="mt-4 flex items-center gap-3">
+      <button type="button" class="btn-primary" [disabled]="saving()" (click)="save()">
+        {{ saving() ? t('admin.settings.saving') : t('admin.settings.save') }}
+      </button>
+      @if (saved()) {
+        <span class="text-sm text-success" role="status">{{ t('admin.settings.saved') }}</span>
+      }
+      @if (saveFailed()) {
+        <span class="text-sm text-danger" role="alert">{{ t('admin.settings.saveFailed') }}</span>
+      }
+    </div>
+  }
+</div>

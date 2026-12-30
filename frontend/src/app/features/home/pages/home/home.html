@@ -1,0 +1,315 @@
+<div class="px-4 pt-3 pb-6">
+  <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <div class="text-xs text-muted hidden font-semibold tracking-wide uppercase sm:block">
+        {{ today() }}
+      </div>
+      <h1 class="text-xl leading-tight font-bold sm:text-2xl">{{ t('home.overview') }}</h1>
+    </div>
+    <app-insights-month-picker
+      class="order-last w-full lg:order-none lg:ml-auto lg:w-auto"
+      (periodChange)="refreshReports()"
+    />
+    <label
+      class="btn-primary flex w-auto min-h-11 cursor-pointer items-center gap-2 px-3 text-sm focus-within:outline-2 focus-within:outline-offset-2"
+    >
+      <svg
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        aria-hidden="true"
+      >
+        <path d="M12 5v14M5 12h14" />
+      </svg>
+      {{ t('upload.add') }}
+      <input
+        type="file"
+        #mainPicker
+        class="sr-only"
+        accept="image/*"
+        multiple
+        (change)="uploads.pick($event)"
+      />
+    </label>
+  </div>
+
+  @if (failedCount() > 0) {
+    <a
+      class="alert alert-danger mb-4 items-center"
+      [routerLink]="['/receipts']"
+      [queryParams]="{ status: 'Failed' }"
+    >
+      <span aria-hidden="true">⚠</span>
+      <span class="flex-1">{{ t('home.failed', { count: failedCount() }) }}</span>
+      <span aria-hidden="true">›</span>
+    </a>
+  }
+
+  @if (
+    period.isAll() && recent()?.length === 0 && !failedCount() && summary()?.receiptCount === 0
+  ) {
+    <section
+      class="spending-card mb-5 flex flex-col items-center gap-4 rounded-2xl px-6 py-10 text-center text-white"
+    >
+      <svg
+        width="48"
+        height="48"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.5"
+        stroke-linecap="round"
+        aria-hidden="true"
+      >
+        <path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5M3 12h18" />
+      </svg>
+      <h2 class="text-xl font-bold">{{ t('home.empty') }}</h2>
+      <p class="max-w-md text-sm">{{ t('landing.intro') }}</p>
+      <div class="flex flex-wrap justify-center gap-3">
+        <a
+          routerLink="/capture"
+          class="inline-flex min-h-11 items-center rounded-xl bg-white px-5 font-semibold text-brand-dark"
+          >{{ t('capture.title') }}</a
+        >
+        <button
+          type="button"
+          class="inline-flex min-h-11 cursor-pointer items-center rounded-xl border border-white/60 px-5 font-semibold"
+          (click)="mainPicker.click()"
+        >
+          {{ t('capture.unavailable.pick') }}
+        </button>
+      </div>
+    </section>
+  } @else {
+    <div class="grid gap-5 lg:grid-cols-[minmax(0,1.45fr)_minmax(340px,1fr)]">
+      <a
+        class="spending-card flex min-w-0 flex-col rounded-2xl p-5 text-white sm:p-6"
+        routerLink="/insights"
+      >
+        <div class="flex items-center justify-between text-sm font-semibold">
+          {{ period.isCurrent() ? t('home.thisMonth') : period.label() }}
+          <span
+            class="flex size-10 items-center justify-center rounded-full bg-white/10 text-xl"
+            aria-hidden="true"
+            ><svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M5 19 19 5M6 5h13v13" /></svg
+          ></span>
+        </div>
+        @if (reportFailed()) {
+          <p role="status">{{ t('error.unexpected') }}</p>
+        } @else {
+          <div class="spending-total break-all text-4xl font-extrabold tabular-nums xl:text-5xl">
+            {{ total() }}
+          </div>
+          <div class="my-3 flex flex-wrap items-center gap-2 text-sm">
+            @if (change(); as delta) {
+              <span class="rounded-lg bg-white/10 px-2 py-1 text-xs font-semibold">{{
+                delta.text
+              }}</span>
+            }
+            @if (summary()) {
+              <span>{{ t('home.receiptCount', { count: receiptCount() }) }}</span>
+            }
+          </div>
+          @if (chart(); as plot) {
+            <svg
+              class="mt-auto h-28 w-full"
+              viewBox="0 0 600 120"
+              preserveAspectRatio="none"
+              role="img"
+              [attr.aria-label]="t('home.cumulative')"
+            >
+              <defs>
+                <linearGradient id="spending-fill" x2="0" y2="1">
+                  <stop stop-color="#7cf2bb" stop-opacity=".35" />
+                  <stop offset="1" stop-color="#7cf2bb" stop-opacity="0" />
+                </linearGradient>
+              </defs>
+              <path
+                d="M0 15H600M0 60H600M0 105H600"
+                fill="none"
+                stroke="white"
+                opacity=".16"
+                stroke-dasharray="4 5"
+              />
+              <path [attr.d]="plot.path + ' V120 H0 Z'" fill="url(#spending-fill)" />
+              <path
+                [attr.d]="plot.path"
+                fill="none"
+                stroke="#89f2c3"
+                stroke-width="3"
+                vector-effect="non-scaling-stroke"
+                stroke-linejoin="round"
+              />
+            </svg>
+            <div class="chart-labels mt-1 flex justify-between text-xs">
+              @for (label of plot.labels; track $index) {
+                <span>{{ label }}</span>
+              }
+            </div>
+          }
+        }
+      </a>
+      <section class="bg-surface min-w-0 rounded-2xl border p-5">
+        <h2 class="text-lg font-bold">
+          <a
+            routerLink="/insights/categories"
+            class="hover:text-brand inline-flex min-h-11 items-center gap-2"
+            >{{ t('home.breakdown') }}
+            <span aria-hidden="true"
+              ><svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M5 19 19 5M6 5h13v13" /></svg></span
+          ></a>
+        </h2>
+        @if (categoryFailed()) {
+          <p role="status">{{ t('error.unexpected') }}</p>
+        } @else if (breakdown().length) {
+          <div class="flex items-center gap-4 pt-2">
+            <div class="relative w-[42%] max-w-52">
+              <svg viewBox="0 0 120 120" aria-hidden="true">
+                @for (segment of breakdown(); track $index) {
+                  <circle
+                    cx="60"
+                    cy="60"
+                    r="51"
+                    fill="none"
+                    [attr.stroke]="segment.color"
+                    stroke-width="14"
+                    pathLength="100"
+                    [attr.stroke-dasharray]="segment.length + ' 100'"
+                    [attr.stroke-dashoffset]="-segment.offset"
+                    transform="rotate(-90 60 60)"
+                  />
+                }
+              </svg>
+              <div
+                class="text-muted absolute inset-0 grid place-content-center text-center text-xs"
+              >
+                {{ t('home.receiptCount', { count: receiptCount() }) }}
+              </div>
+            </div>
+            <div class="min-w-0 flex-1">
+              @for (segment of breakdown(); track $index) {
+                <a
+                  class="hover:bg-page flex min-h-11 items-center gap-2 rounded-lg text-sm"
+                  [routerLink]="segment.category ? '/receipts' : '/insights/categories'"
+                  [queryParams]="segment.category ? categoryParams(segment.category) : null"
+                >
+                  <span
+                    class="size-2.5 shrink-0 rounded-full"
+                    [style.background-color]="segment.color"
+                  ></span>
+                  <span class="min-w-0 flex-1 break-words">{{ segment.name }}</span
+                  ><strong class="tabular-nums">{{ segment.share }}%</strong>
+                </a>
+              }
+            </div>
+          </div>
+        } @else {
+          <p class="text-muted py-4 text-sm">
+            {{ t(slices() ? 'home.noSpending' : 'receipts.loading') }}
+          </p>
+        }
+      </section>
+      <div
+        class="bg-surface overflow-hidden rounded-2xl border min-w-0 max-lg:row-start-2 lg:col-start-1 lg:row-start-2"
+      >
+        <div class="flex items-center justify-between px-4 pt-4 pb-2">
+          <h2 class="text-lg font-bold">{{ t('home.recent') }}</h2>
+          <a
+            class="text-brand flex min-h-11 items-center text-sm font-semibold"
+            routerLink="/receipts"
+            [queryParams]="receiptDates()"
+          >
+            {{ t('home.showAll') }}
+          </a>
+        </div>
+
+        @if (recent(); as items) {
+          @if (items.length === 0) {
+            <div class="empty">
+              <div class="text-3xl" aria-hidden="true">
+                <img src="favicon.svg" width="42" height="44" class="mx-auto" alt="" />
+              </div>
+              <p class="text-muted text-sm">
+                {{ t(period.isAll() ? 'home.empty' : 'home.periodEmpty') }}
+              </p>
+            </div>
+          } @else {
+            <div class="divide-line grid divide-y">
+              @for (item of items; track item.id) {
+                <app-receipt-row [item]="item" class="block" />
+              }
+            </div>
+          }
+        } @else {
+          <p class="text-muted px-4 pb-4 text-sm" role="status">{{ t('receipts.loading') }}</p>
+        }
+      </div>
+
+      <section class="bg-surface min-w-0 self-start rounded-2xl border p-5">
+        <div class="mb-1 flex items-center justify-between gap-2">
+          <h2 class="text-lg font-bold">{{ t('home.returns') }}</h2>
+          <a class="report-link" routerLink="/warranties">{{ t('home.showAll') }} →</a>
+        </div>
+        @if (returns().length === 0) {
+          <p class="text-muted text-sm">{{ t('home.returnsNone') }}</p>
+        } @else {
+          <ul class="flex flex-col gap-3">
+            @for (item of returns(); track item.receiptId) {
+              <li>
+                <a
+                  class="hover:bg-page flex min-h-12 items-center justify-between gap-2"
+                  [routerLink]="['/receipts', item.receiptId]"
+                >
+                  <span class="min-w-0">
+                    <span class="block truncate text-sm font-semibold">{{
+                      item.merchantName || t('receipts.unknownMerchant')
+                    }}</span>
+                    <span
+                      class="text-xs"
+                      [class.text-warn]="item.daysRemaining <= 7"
+                      [class.text-muted]="item.daysRemaining > 7"
+                    >
+                      {{
+                        t('home.returnsDays', {
+                          days: item.daysRemaining,
+                          date: returnDate(item),
+                        })
+                      }}
+                    </span>
+                  </span>
+                  <span class="shrink-0 text-sm tabular-nums">{{ returnAmount(item) }}</span>
+                </a>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    </div>
+  }
+</div>

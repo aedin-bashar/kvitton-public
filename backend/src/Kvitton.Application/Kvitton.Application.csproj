@@ -1,0 +1,55 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Kvitton.Domain\Kvitton.Domain.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- P2-05. Spec §3 names FluentValidation as the Application layer's validation library.
+         Apache-2.0, so unlike MediatR it stays free for commercial use — which is also why the
+         dispatcher beside it is hand-rolled rather than a package (spec §3 again: "a 60-line
+         dispatcher is acceptable and preferred"). The DependencyInjection package is what supplies
+         AddValidatorsFromAssemblyContaining; it brings in
+         Microsoft.Extensions.DependencyInjection.Abstractions, and that is the only framework this
+         project sees. Spec §5.2's four forbidden references — EF Core, the Azure SDK, ASP.NET
+         Core, Infrastructure — are untouched, and Kvitton.Architecture.Tests proves it. -->
+    <PackageReference Include="FluentValidation" Version="12.1.1" />
+    <PackageReference Include="FluentValidation.DependencyInjectionExtensions" Version="12.1.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- P8-08. Spec §15.10's Excel export needs a workbook writer, and none of Kvitton.Domain,
+         .Application or the framework has one. ClosedXML is MIT-licensed — free for commercial use,
+         the same reason FluentValidation was picked over a paid-licensed alternative above and
+         MediatR was turned down for the hand-rolled dispatcher (spec §3) — pure managed OOXML with no
+         Excel/Interop dependency, so it runs on the Linux build agent as readily as on this machine.
+         It brings in ClosedXML.Parser, DocumentFormat.OpenXml, ExcelNumberFormat, RBush and
+         SixLabors.Fonts; none of them is EF Core, the Azure SDK or ASP.NET Core, so spec §5.2's
+         forbidden references stay untouched and Kvitton.Architecture.Tests proves it. -->
+    <PackageReference Include="ClosedXML" Version="0.105.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- P8-09. Spec §15.10's "PDF period report with charts" needs a PDF writer that can draw, and
+         ClosedXML above cannot: a workbook is not a laid-out page. QuestPDF is the code-first .NET
+         library for this — a fluent layout engine over a bundled Skia renderer, no HTML-to-PDF
+         browser and no System.Drawing. The net10.0 build carries the native renderer inside the
+         package (runtimes/linux-x64, linux-musl-x64, win-x64, osx-*) and pulls no NuGet dependencies
+         at all, so it runs headless on the self-hosted Linux agent with nothing else installed —
+         and none of what it carries is EF Core, the Azure SDK or ASP.NET Core, so spec §5.2's
+         forbidden references stay untouched and Kvitton.Architecture.Tests proves it.
+
+         LICENCE: QuestPDF is dual-licensed. It is NOT MIT like ClosedXML and FluentValidation — the
+         source is under the QuestPDF Community License, which is free for an organisation or
+         individual below USD 1M annual revenue (and for non-profits and FOSS). Kvitton is one
+         person's personal project, so the Community License applies and no fee is owed; this is the
+         §3 "do not take a paid MediatR licence" line read literally — a paid licence is refused, a
+         free one that fits is not. The choice is made because there is no MIT library that lays out
+         a page and draws a chart, and the alternative — hand-rolling PDF content streams — is a
+         great deal more than "a 60-line dispatcher". `QuestPDF.Settings.License` is set to
+         `LicenseType.Community` once, in ReceiptPeriodReportPdfWriter's static constructor, which is
+         the acknowledgement the library asks for at run time. Revisit if Kvitton ever earns money. -->
+    <PackageReference Include="QuestPDF" Version="2026.8.0" />
+  </ItemGroup>
+
+</Project>

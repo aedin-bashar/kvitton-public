@@ -1,0 +1,26 @@
+@if (pwa.canOfferInstall()) {
+  <div class="px-4 pt-4">
+    <div class="alert alert-info items-start" role="status">
+      <span aria-hidden="true">📲</span>
+      <div class="flex-1">
+        <div class="font-semibold">{{ t('pwaInstall.title') }}</div>
+        <div class="mt-0.5">{{ t('pwaInstall.body') }}</div>
+        <button
+          type="button"
+          class="text-brand-dark mt-2 min-h-11 text-xs font-semibold"
+          (click)="pwa.offerInstall()"
+        >
+          {{ t('pwaInstall.install') }}
+        </button>
+      </div>
+      <button
+        type="button"
+        class="min-h-11 shrink-0 px-2 text-xs font-semibold"
+        [attr.aria-label]="t('pwaInstall.dismiss')"
+        (click)="pwa.dismiss()"
+      >
+        ✕
+      </button>
+    </div>
+  </div>
+}

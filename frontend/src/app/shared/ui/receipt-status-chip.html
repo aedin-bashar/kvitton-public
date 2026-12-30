@@ -1,0 +1,30 @@
+@if (label(); as label) {
+  @if (waiting()) {
+    <span
+      class="chip"
+      [class]="className()"
+      tabindex="0"
+      [attr.aria-label]="label"
+      [attr.aria-describedby]="tooltipId"
+      (keydown.escape)="dismiss()"
+      (blur)="restore()"
+    >
+      <span aria-hidden="true">{{ glyph() }}</span>
+      {{ label }}
+    </span>
+
+    <span
+      class="tip alert alert-warn"
+      role="tooltip"
+      [id]="tooltipId"
+      [class.tip-off]="dismissed()"
+    >
+      {{ explanation() }}
+    </span>
+  } @else {
+    <span class="chip" [class]="className()">
+      <span aria-hidden="true">{{ glyph() }}</span>
+      {{ label }}
+    </span>
+  }
+}

@@ -1,0 +1,169 @@
+<div class="pb-6">
+  <div class="flex items-center justify-between px-4 py-2">
+    <button
+      type="button"
+      class="text-brand flex min-h-11 items-center text-sm font-semibold"
+      (click)="back()"
+    >
+      {{ t('settingsCategories.back') }}
+    </button>
+
+    <span class="text-sm font-semibold">{{ t('settingsCategories.title') }}</span>
+
+    <button
+      type="button"
+      class="text-brand flex min-h-11 items-center text-sm font-semibold"
+      (click)="addCategory()"
+    >
+      {{ t('settingsCategories.new') }}
+    </button>
+  </div>
+
+  <div class="px-4">
+    <div class="seg mb-3" role="tablist" [attr.aria-label]="t('settingsCategories.title')">
+      <button
+        type="button"
+        role="tab"
+        class="seg-opt"
+        [class.active]="tab() === 'categories'"
+        [attr.aria-selected]="tab() === 'categories'"
+        (click)="showTab('categories')"
+      >
+        {{ t('settingsCategories.tab.categories') }}
+      </button>
+      <button
+        type="button"
+        role="tab"
+        class="seg-opt"
+        [class.active]="tab() === 'rules'"
+        [attr.aria-selected]="tab() === 'rules'"
+        (click)="showTab('rules')"
+      >
+        {{ t('settingsCategories.tab.rules') }}
+      </button>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <p class="text-2xs text-muted mt-4 text-center" role="status">
+      {{ t('settingsCategories.loading') }}
+    </p>
+  }
+
+  @if (failure(); as failure) {
+    <div class="alert alert-danger mx-4 mt-3" role="alert">
+      <span aria-hidden="true">⚠</span>
+      <div>
+        {{ t(failure.key) }}
+        @if (failure.traceId; as traceId) {
+          <div class="text-2xs mt-1">{{ t('error.reference', { traceId }) }}</div>
+        }
+      </div>
+    </div>
+    <div class="mt-2 px-4">
+      <button type="button" class="btn-ghost" (click)="reload()" [disabled]="loading()">
+        {{ t('settingsCategories.reload') }}
+      </button>
+    </div>
+  }
+
+  @if (!loading() && !failure()) {
+    @if (tab() === 'categories') {
+      <div class="px-4">
+        <div class="overflow-hidden rounded-2xl border bg-white">
+          @for (row of categoryRows(); track row.id; let last = $last) {
+            <button
+              type="button"
+              class="flex w-full items-center gap-3 px-4 py-3 text-left disabled:cursor-default"
+              [class.border-b]="!last"
+              [disabled]="row.isSystem"
+              (click)="editCategory(row)"
+            >
+              <span
+                class="h-[18px] w-[18px] shrink-0 rounded-[5px]"
+                [style.background]="row.colorHex"
+                aria-hidden="true"
+              ></span>
+              <span class="min-w-0 flex-1">
+                <span class="block truncate text-sm font-medium" [class.text-muted]="!row.isActive">
+                  {{ row.name }}
+                </span>
+                @if (!row.isSystem) {
+                  <span class="text-2xs text-brand font-medium">
+                    {{ t('settingsCategories.own') }}
+                    @if (!row.isActive) {
+                      · {{ t('settingsCategories.retired') }}
+                    }
+                  </span>
+                }
+              </span>
+              @if (!row.isSystem) {
+                <span class="text-faint" aria-hidden="true">›</span>
+              }
+            </button>
+          }
+        </div>
+      </div>
+    }
+
+    @if (tab() === 'rules') {
+      <div class="px-4">
+        <div class="text-2xs mb-2 px-1 font-semibold tracking-wide text-muted uppercase">
+          {{ t('settingsCategories.rulesHeading') }}
+        </div>
+
+        @if (ruleRows().length === 0) {
+          <p class="text-muted text-sm">{{ t('settingsCategories.rulesEmpty') }}</p>
+        } @else {
+          <div class="overflow-hidden rounded-2xl border bg-white">
+            @for (row of ruleRows(); track row.id; let last = $last) {
+              <div class="flex items-center gap-3 p-3" [class.border-b]="!last">
+                <span
+                  class="h-[10px] w-[10px] shrink-0 rounded-[3px]"
+                  [style.background]="row.colorHex"
+                  aria-hidden="true"
+                ></span>
+                <div class="min-w-0 flex-1">
+                  <div class="truncate text-sm font-medium">
+                    {{
+                      t('settingsCategories.rule', {
+                        merchant: row.merchant,
+                        category: row.category,
+                      })
+                    }}
+                  </div>
+                  <div class="text-2xs text-muted">
+                    {{ t('settingsCategories.timesApplied', { count: row.timesApplied }) }}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  class="text-2xs text-danger min-h-11 shrink-0 px-1 font-semibold disabled:opacity-50"
+                  [disabled]="removing() === row.id"
+                  (click)="removeRule(row.id)"
+                >
+                  {{ t('settingsCategories.removeRule') }}
+                </button>
+              </div>
+            }
+          </div>
+        }
+
+        @if (deleteFailed()) {
+          <div class="alert alert-danger mt-2" role="alert">
+            <span aria-hidden="true">⚠</span>
+            <div>{{ t('settingsCategories.deleteError') }}</div>
+          </div>
+        }
+
+        <p class="text-2xs text-muted mt-2 px-1">{{ t('settingsCategories.rulesHint') }}</p>
+      </div>
+    }
+  }
+</div>
+
+@if (form(); as form) {
+  @if (form.open) {
+    <app-category-form [category]="form.category" (saved)="onSaved()" (closed)="closeForm()" />
+  }
+}

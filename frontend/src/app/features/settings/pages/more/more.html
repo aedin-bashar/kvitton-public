@@ -1,0 +1,162 @@
+<div class="pb-6">
+  <div class="px-4 pt-4 pb-2">
+    <h1 class="text-2xl font-bold">{{ t('more.title') }}</h1>
+  </div>
+
+  <div class="px-4">
+    <a
+      [routerLink]="settingsProfile"
+      class="flex items-center gap-3 rounded-2xl border bg-white p-4"
+    >
+      <span
+        class="bg-brand-soft text-brand-dark flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-lg font-bold"
+        aria-hidden="true"
+      >
+        {{ avatar() }}
+      </span>
+      <span class="min-w-0 flex-1">
+        @if (displayName(); as name) {
+          <span class="block truncate text-base font-semibold">{{ name }}</span>
+          <span class="text-xs block truncate text-muted">{{ email() ?? '' }}</span>
+        } @else {
+          <span class="block truncate text-base font-semibold">{{ email() ?? '' }}</span>
+        }
+      </span>
+      @if (emailVerified()) {
+        <span class="chip chip-saved">{{ t('more.verified') }}</span>
+      }
+      <span class="text-faint" aria-hidden="true">›</span>
+    </a>
+  </div>
+
+  <div class="mt-4 px-4">
+    <div class="text-2xs mb-2 px-1 font-semibold tracking-wide text-muted uppercase">
+      {{ t('more.languageAndFormat') }}
+    </div>
+    <div class="overflow-hidden rounded-2xl border bg-white">
+      <div class="flex items-center gap-3 border-b p-4">
+        <span class="row-ic bg-blue-50" aria-hidden="true"
+          ><svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path
+              d="M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0M2 12h20M12 2q-8 10 0 20 8-10 0-20"
+            /></svg
+        ></span>
+        <div class="flex-1">
+          <app-language-switcher variant="segmented" />
+        </div>
+      </div>
+      @if (currencyCode(); as currency) {
+        <div class="flex min-h-11 items-center gap-3 border-b px-4 py-3">
+          <span class="row-ic bg-green-50" aria-hidden="true"
+            ><svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M2 6h20v12H2zM9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0" /></svg
+          ></span>
+          <span class="flex-1 text-sm font-medium">{{ t('more.currency') }}</span>
+          <span class="text-sm text-muted">{{ currency }}</span>
+        </div>
+      }
+      <div class="flex min-h-11 items-center gap-3 px-4 py-3">
+        <span class="row-ic bg-slate-100" aria-hidden="true"
+          ><svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M3 5h18v16H3zM3 10h18M8 3v4m8-4v4" /></svg
+        ></span>
+        <span class="flex-1 text-sm font-medium">{{ t('more.dateFormat') }}</span>
+        <span class="text-sm text-muted tabular-nums">{{ dateSample() }}</span>
+      </div>
+    </div>
+  </div>
+
+  @for (section of sections; track section.headingKey) {
+    <div class="mt-4 px-4">
+      <div class="text-2xs mb-2 px-1 font-semibold tracking-wide text-muted uppercase">
+        {{ t(section.headingKey) }}
+      </div>
+      <div class="overflow-hidden rounded-2xl border bg-white">
+        @for (link of section.links; track $index; let last = $last) {
+          <a
+            [routerLink]="link.route"
+            class="flex min-h-11 items-center gap-3 px-4 py-3"
+            [class.border-b]="!last"
+          >
+            <span class="row-ic {{ link.iconBg }}" aria-hidden="true"
+              ><svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path [attr.d]="link.icon" /></svg
+            ></span>
+            <span class="flex-1 text-sm font-medium">{{ t(link.labelKey) }}</span>
+            <span class="text-faint" aria-hidden="true">›</span>
+          </a>
+        }
+      </div>
+    </div>
+  }
+
+  <div class="mt-4 px-4">
+    <div class="overflow-hidden rounded-2xl border bg-white">
+      <a [routerLink]="settingsData" class="flex min-h-11 items-center gap-3 px-4 py-3">
+        <span class="row-ic bg-slate-100" aria-hidden="true"
+          ><svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M12 2 4 5v6q0 7 8 11 8-4 8-11V5z M8 12l3 3 5-6" /></svg
+        ></span>
+        <span class="flex-1 text-sm font-medium">{{ t('more.privacy') }}</span>
+        <span class="text-faint" aria-hidden="true">›</span>
+      </a>
+      <button
+        appLogout
+        type="button"
+        class="text-danger flex min-h-11 w-full items-center gap-3 border-t px-4 py-3 text-left text-sm font-medium disabled:opacity-60 md:hidden"
+      >
+        <span class="row-ic bg-red-50" aria-hidden="true">↪</span>
+      </button>
+    </div>
+  </div>
+</div>

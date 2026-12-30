@@ -1,0 +1,168 @@
+<div class="px-4 pt-3 pb-6">
+  <h1 class="text-2xl font-bold">{{ t('insightsHub.title') }}</h1>
+
+  <div class="my-4">
+    <app-insights-month-picker (periodChange)="refresh()" />
+  </div>
+
+  <div
+    class="bg-surface grid gap-4 rounded-2xl border p-5 md:grid-cols-[1.2fr_2fr] md:items-center"
+  >
+    <div>
+      <div class="text-2xs text-muted font-semibold tracking-wide uppercase">
+        {{ period.isCurrent() ? t('insightsHub.thisMonth') : period.label() }}
+      </div>
+      <div class="mt-1 text-4xl font-bold tabular-nums">{{ hero().total }}</div>
+      @if (hero().change; as change) {
+        <div class="mt-2 flex flex-wrap items-center gap-2">
+          <span
+            class="chip"
+            [class.chip-failed]="change.direction === 'up'"
+            [class.chip-saved]="change.direction === 'down'"
+            [class.chip-cat]="change.direction === 'flat'"
+          >
+            {{ change.text }}
+          </span>
+          @if (hero().comparison; as comparison) {
+            <span class="text-muted text-xs">{{ comparison }}</span>
+          }
+        </div>
+      }
+    </div>
+
+    <div
+      class="grid gap-2"
+      [class]="period.isCurrent() ? 'grid-cols-2 md:grid-cols-4' : 'grid-cols-3'"
+    >
+      <div class="bg-page rounded-xl p-3">
+        <div class="text-2xs text-muted font-semibold tracking-wide uppercase">
+          {{ t('insightsHub.receipts') }}
+        </div>
+        <div class="mt-1 text-lg font-bold tabular-nums">{{ stats().receipts }}</div>
+      </div>
+      <div class="bg-page rounded-xl p-3">
+        <div class="text-2xs text-muted font-semibold tracking-wide uppercase">
+          {{ t('insightsHub.average') }}
+        </div>
+        <div class="mt-1 text-lg font-bold tabular-nums">{{ stats().average }}</div>
+      </div>
+      <div class="bg-page rounded-xl p-3">
+        <div class="text-2xs text-muted font-semibold tracking-wide uppercase">
+          {{ t('insightsHub.largest') }}
+        </div>
+        <div class="mt-1 text-lg font-bold tabular-nums">{{ stats().largest }}</div>
+      </div>
+      @if (period.isCurrent()) {
+        <div class="bg-page rounded-xl p-3">
+          <div class="text-2xs text-muted font-semibold tracking-wide uppercase">
+            {{ t('insightsHub.forecast') }}
+          </div>
+          <div class="mt-1 text-lg font-bold tabular-nums">
+            {{ period.isCurrent() ? stats().forecast : '—' }}
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+
+  <div class="mt-4 grid gap-4 md:grid-cols-2">
+    <section class="bg-surface rounded-2xl border p-5">
+      <div class="mb-3 flex items-center justify-between">
+        <h2 class="text-base font-semibold">{{ t('insightsHub.categories') }}</h2>
+        <a
+          class="text-brand flex min-h-11 items-center text-sm font-semibold"
+          routerLink="/insights/categories"
+          >{{ t('home.showAll') }}</a
+        >
+      </div>
+      @if (topCategories().length === 0) {
+        <p class="text-muted text-sm">{{ t('insightsHub.nothing') }}</p>
+      } @else {
+        <ul class="flex flex-col gap-3">
+          @for (slice of topCategories(); track slice.name) {
+            <li>
+              <div class="mb-1 flex justify-between gap-2 text-sm">
+                <span class="truncate font-medium">{{ slice.name }}</span>
+                <span class="shrink-0 tabular-nums">{{ slice.amount }}</span>
+              </div>
+              <div class="progress" role="presentation">
+                <i [style.width.%]="slice.share" [style.background]="slice.color"></i>
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    <section class="bg-surface rounded-2xl border p-5">
+      <div class="mb-3 flex items-center justify-between">
+        <h2 class="text-base font-semibold">{{ t('insightsHub.merchants') }}</h2>
+        <a
+          class="text-brand flex min-h-11 items-center text-sm font-semibold"
+          routerLink="/insights/merchants"
+          >{{ t('home.showAll') }}</a
+        >
+      </div>
+      @if (topMerchants().length === 0) {
+        <p class="text-muted text-sm">{{ t('insightsHub.nothing') }}</p>
+      } @else {
+        <ul class="divide-line divide-y">
+          @for (merchant of topMerchants(); track merchant.id) {
+            <li>
+              <a
+                class="flex min-h-11 items-center justify-between gap-2 py-2"
+                [routerLink]="['/insights/merchants', merchant.id]"
+              >
+                <span class="min-w-0">
+                  <span class="block truncate text-sm font-medium">{{ merchant.name }}</span>
+                  <span class="text-muted text-xs">{{
+                    t('insightsHub.visits', { count: merchant.visits })
+                  }}</span>
+                </span>
+                <span class="shrink-0 text-sm font-semibold tabular-nums">{{
+                  merchant.amount
+                }}</span>
+              </a>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  </div>
+
+  <div class="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+    @for (row of rows(); track row.route) {
+      <a
+        [routerLink]="row.route"
+        class="bg-surface hover:border-brand flex min-h-11 items-center gap-3 rounded-2xl border p-3"
+      >
+        <span class="row-ic {{ row.iconBg }}" aria-hidden="true"
+          ><svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path [attr.d]="row.icon" /></svg
+        ></span>
+        <span class="min-w-0 flex-1">
+          <span class="block text-sm font-semibold">{{ t(row.labelKey) }}</span>
+          <span
+            class="text-2xs block truncate"
+            [class.text-muted]="!row.warn"
+            [class.text-warn]="row.warn"
+            [class.font-medium]="row.warn"
+          >
+            {{ row.hint }}
+          </span>
+        </span>
+        <span class="text-faint" aria-hidden="true">›</span>
+      </a>
+    }
+  </div>
+</div>

@@ -1,0 +1,102 @@
+<div class="pb-6">
+  <div class="flex items-center justify-between px-4 py-2">
+    <button
+      type="button"
+      class="text-brand flex min-h-11 items-center text-sm font-semibold"
+      (click)="back()"
+    >
+      {{ t('settingsProfile.back') }}
+    </button>
+
+    <span class="text-sm font-semibold">{{ t('settingsProfile.title') }}</span>
+
+    <button
+      type="button"
+      class="text-brand flex min-h-11 items-center text-sm font-semibold disabled:opacity-40"
+      [disabled]="!dirty() || saving()"
+      (click)="save()"
+    >
+      {{ saving() ? t('settingsProfile.saving') : t('settingsProfile.save') }}
+    </button>
+  </div>
+
+  @if (loading()) {
+    <p class="text-2xs text-muted mt-4 text-center" role="status">
+      {{ t('settingsProfile.loading') }}
+    </p>
+  }
+
+  @if (failure(); as failure) {
+    <div class="alert alert-danger mx-4 mt-3" role="alert">
+      <span aria-hidden="true">⚠</span>
+      <div>
+        {{ t(failure.key) }}
+        @if (failure.traceId; as traceId) {
+          <div class="text-2xs mt-1">{{ t('error.reference', { traceId }) }}</div>
+        }
+      </div>
+    </div>
+    <div class="mt-2 px-4">
+      <button type="button" class="btn-ghost" (click)="reload()" [disabled]="loading()">
+        {{ t('settingsProfile.reload') }}
+      </button>
+    </div>
+  }
+
+  @if (!loading() && !failure()) {
+    <div class="pt-4 pb-2 text-center">
+      <span
+        class="bg-brand-soft text-brand-dark mx-auto flex h-20 w-20 items-center justify-center rounded-full text-3xl font-bold"
+        aria-hidden="true"
+      >
+        {{ avatar() }}
+      </span>
+    </div>
+
+    <div class="mt-3 flex flex-col gap-2 px-4">
+      @if (displayName(); as name) {
+        <div class="field">
+          <label>{{ t('settingsProfile.name') }}</label>
+          <div class="val">{{ name }}</div>
+        </div>
+      }
+
+      <div class="field">
+        <div class="flex items-center justify-between">
+          <label>{{ t('settingsProfile.email') }}</label>
+          @if (emailVerified()) {
+            <span class="chip chip-saved">{{ t('settingsProfile.verified') }}</span>
+          }
+        </div>
+        <div class="val">{{ email() }}</div>
+      </div>
+
+      <div class="field">
+        <label for="home-city">{{ t('settingsProfile.homeCity') }}</label>
+        <input
+          id="home-city"
+          type="text"
+          autocomplete="address-level2"
+          [placeholder]="t('settingsProfile.homeCityPlaceholder')"
+          [ngModel]="homeCity()"
+          (ngModelChange)="onHomeCityInput($event)"
+        />
+      </div>
+    </div>
+
+    <p class="text-2xs text-muted mt-2 px-5">{{ t('settingsProfile.homeCityExplainer') }}</p>
+
+    @if (saveFailed()) {
+      <div class="alert alert-danger mx-4 mt-3" role="alert">
+        <span aria-hidden="true">⚠</span>
+        <div>{{ t('settingsProfile.saveError') }}</div>
+      </div>
+    }
+
+    @if (saved()) {
+      <p class="text-2xs text-brand mt-3 px-5" role="status">
+        {{ t('settingsProfile.savedNote') }}
+      </p>
+    }
+  }
+</div>
