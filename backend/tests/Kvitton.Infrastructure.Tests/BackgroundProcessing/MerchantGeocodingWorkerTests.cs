@@ -122,12 +122,47 @@ public class MerchantGeocodingWorkerTests
         Assert.Equal(1, dispatcher.Passes);
     }
 
+    [Fact]
+    public async Task A_read_receipt_starts_a_pass_without_waiting_for_the_interval()
+    {
+        var dispatcher = StubGeocodingDispatcher.FindingNothing();
+        using var signal = new MerchantGeocodingSignal();
+
+        await using var worker = Start(dispatcher, stopAfterSecondPass: true, signal: signal);
+
+        await Within(dispatcher.First.Task).ConfigureAwait(true);
+        signal.Request();
+
+        await Within(worker.Service.ExecuteTask!).ConfigureAwait(true);
+
+        Assert.Equal(2, dispatcher.Passes);
+    }
+
+    [Fact]
+    public async Task Requests_made_before_a_pass_are_merged_into_one()
+    {
+        using var signal = new MerchantGeocodingSignal();
+
+        signal.Request();
+        signal.Request();
+
+        await Within(signal.WaitAsync(LongInterval, CancellationToken.None)).ConfigureAwait(true);
+
+        using var stop = new CancellationTokenSource();
+        var second = signal.WaitAsync(LongInterval, stop.Token);
+        Assert.False(second.IsCompleted);
+
+        await stop.CancelAsync().ConfigureAwait(true);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => second).ConfigureAwait(true);
+    }
+
     private static RunningWorker Start(
         StubGeocodingDispatcher dispatcher,
         TimeSpan? interval = null,
         bool processingEnabled = true,
         bool geocodingEnabled = true,
-        bool stopAfterSecondPass = false)
+        bool stopAfterSecondPass = false,
+        MerchantGeocodingSignal? signal = null)
     {
         var services = new ServiceCollection()
             .AddScoped<IDispatcher>(_ => dispatcher)
@@ -138,6 +173,7 @@ public class MerchantGeocodingWorkerTests
             Options.Create(new BackgroundProcessingOptions { Enabled = processingEnabled }),
             Options.Create(new GeocodingOptions { Enabled = geocodingEnabled }),
             new WorkerHeartbeatRegistry(TimeProvider.System),
+            signal ?? new MerchantGeocodingSignal(),
             NullLogger<MerchantGeocodingWorker>.Instance,
             interval ?? LongInterval);
 

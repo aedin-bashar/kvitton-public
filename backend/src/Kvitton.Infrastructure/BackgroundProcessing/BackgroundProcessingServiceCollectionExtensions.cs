@@ -24,6 +24,8 @@ public static class BackgroundProcessingServiceCollectionExtensions
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<IWorkerHeartbeatRegistry, WorkerHeartbeatRegistry>();
 
+        services.TryAddSingleton<MerchantGeocodingSignal>();
+
         // Allow the longest supported provider timeout plus time to settle the ledger.
         services.Configure<HostOptions>(options => options.ShutdownTimeout = TimeSpan.FromSeconds(330));
         services.AddHostedService<ReceiptProcessingWorker>();

@@ -19,22 +19,26 @@ public sealed class ReceiptProcessingWorker : BackgroundService
     private readonly IServiceScopeFactory _scopes;
     private readonly BackgroundProcessingOptions _options;
     private readonly IWorkerHeartbeatRegistry _heartbeats;
+    private readonly MerchantGeocodingSignal _geocoding;
     private readonly ILogger<ReceiptProcessingWorker> _logger;
 
     public ReceiptProcessingWorker(
         IServiceScopeFactory scopes,
         IOptions<BackgroundProcessingOptions> options,
         IWorkerHeartbeatRegistry heartbeats,
+        MerchantGeocodingSignal geocoding,
         ILogger<ReceiptProcessingWorker> logger)
     {
         ArgumentNullException.ThrowIfNull(scopes);
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(heartbeats);
+        ArgumentNullException.ThrowIfNull(geocoding);
         ArgumentNullException.ThrowIfNull(logger);
 
         _scopes = scopes;
         _options = options.Value;
         _heartbeats = heartbeats;
+        _geocoding = geocoding;
         _logger = logger;
     }
 
@@ -176,6 +180,7 @@ public sealed class ReceiptProcessingWorker : BackgroundService
         {
             case ReceiptProcessingOutcome.Extracted:
                 _logger.LogInformation("Receipt {ReceiptId} was read and needs review.", receipt.Id);
+                _geocoding.Request();
 
                 return true;
 

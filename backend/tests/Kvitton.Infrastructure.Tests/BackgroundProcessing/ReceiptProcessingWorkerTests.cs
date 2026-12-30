@@ -32,6 +32,37 @@ public class ReceiptProcessingWorkerTests
     }
 
     [Fact]
+    public async Task A_read_receipt_requests_geocoding()
+    {
+        var queue = StubReceiptQueue.Holding(1);
+        using var geocoding = new MerchantGeocodingSignal();
+
+        await using var worker = Start(queue, StubDispatcher.Extracting(), geocoding: geocoding);
+
+        await Within(geocoding.WaitAsync(Timeout.InfiniteTimeSpan, CancellationToken.None)).ConfigureAwait(true);
+    }
+
+    [Fact]
+    public async Task A_receipt_that_was_not_read_does_not_request_geocoding()
+    {
+        var queue = StubReceiptQueue.Holding(1);
+        var dispatcher = StubDispatcher.Answering(
+            ReceiptProcessingResult.Failed(ReceiptFailureReason.UnreadableImage));
+        using var geocoding = new MerchantGeocodingSignal();
+
+        await using var worker = Start(queue, dispatcher, geocoding: geocoding);
+
+        await Within(queue.Emptied.Task).ConfigureAwait(true);
+
+        using var stop = new CancellationTokenSource();
+        var requested = geocoding.WaitAsync(Timeout.InfiniteTimeSpan, stop.Token);
+        Assert.False(requested.IsCompleted);
+
+        await stop.CancelAsync().ConfigureAwait(true);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => requested).ConfigureAwait(true);
+    }
+
+    [Fact]
     public async Task The_receipt_and_its_owner_travel_together()
     {
         var queue = StubReceiptQueue.Holding(1);
@@ -354,7 +385,8 @@ public class ReceiptProcessingWorkerTests
         IDispatcher dispatcher,
         int pollSeconds = LongPoll,
         bool enabled = true,
-        Action<ReceiptProcessingWorker>? before = null)
+        Action<ReceiptProcessingWorker>? before = null,
+        MerchantGeocodingSignal? geocoding = null)
     {
         var services = new ServiceCollection()
             .AddScoped(_ => queue)
@@ -373,6 +405,7 @@ public class ReceiptProcessingWorkerTests
             services.GetRequiredService<IServiceScopeFactory>(),
             options,
             heartbeats,
+            geocoding ?? new MerchantGeocodingSignal(),
             NullLogger<ReceiptProcessingWorker>.Instance);
 
         before?.Invoke(worker);

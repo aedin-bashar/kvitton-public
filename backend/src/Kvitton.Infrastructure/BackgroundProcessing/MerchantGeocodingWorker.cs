@@ -17,6 +17,7 @@ public sealed class MerchantGeocodingWorker : BackgroundService
     private readonly BackgroundProcessingOptions _processing;
     private readonly GeocodingOptions _geocoding;
     private readonly IWorkerHeartbeatRegistry _heartbeats;
+    private readonly MerchantGeocodingSignal _signal;
     private readonly ILogger<MerchantGeocodingWorker> _logger;
     private readonly TimeSpan _interval;
 
@@ -25,8 +26,9 @@ public sealed class MerchantGeocodingWorker : BackgroundService
         IOptions<BackgroundProcessingOptions> processing,
         IOptions<GeocodingOptions> geocoding,
         IWorkerHeartbeatRegistry heartbeats,
+        MerchantGeocodingSignal signal,
         ILogger<MerchantGeocodingWorker> logger)
-        : this(scopes, processing, geocoding, heartbeats, logger, DefaultInterval)
+        : this(scopes, processing, geocoding, heartbeats, signal, logger, DefaultInterval)
     {
     }
 
@@ -35,6 +37,7 @@ public sealed class MerchantGeocodingWorker : BackgroundService
         IOptions<BackgroundProcessingOptions> processing,
         IOptions<GeocodingOptions> geocoding,
         IWorkerHeartbeatRegistry heartbeats,
+        MerchantGeocodingSignal signal,
         ILogger<MerchantGeocodingWorker> logger,
         TimeSpan interval)
     {
@@ -42,12 +45,14 @@ public sealed class MerchantGeocodingWorker : BackgroundService
         ArgumentNullException.ThrowIfNull(processing);
         ArgumentNullException.ThrowIfNull(geocoding);
         ArgumentNullException.ThrowIfNull(heartbeats);
+        ArgumentNullException.ThrowIfNull(signal);
         ArgumentNullException.ThrowIfNull(logger);
 
         _scopes = scopes;
         _processing = processing.Value;
         _geocoding = geocoding.Value;
         _heartbeats = heartbeats;
+        _signal = signal;
         _logger = logger;
         _interval = interval;
     }
@@ -77,7 +82,7 @@ public sealed class MerchantGeocodingWorker : BackgroundService
         }
 
         _logger.LogInformation(
-            "Merchant geocoding worker started, checking every {IntervalMinutes} minute(s).",
+            "Merchant geocoding worker started, checking after each read receipt and every {IntervalMinutes} minute(s).",
             _interval.TotalMinutes);
 
         while (!stoppingToken.IsCancellationRequested)
@@ -99,7 +104,7 @@ public sealed class MerchantGeocodingWorker : BackgroundService
 
             try
             {
-                await Task.Delay(_interval, stoppingToken).ConfigureAwait(false);
+                await _signal.WaitAsync(_interval, stoppingToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {
